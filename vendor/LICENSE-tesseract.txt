@@ -1,0 +1,4 @@
+Tesseract.js (5.1.1) and tesseract.js-core (5.1.1) are licensed under the Apache License, Version 2.0.
+https://github.com/naptha/tesseract.js
+https://github.com/naptha/tesseract.js-core
+See vendor/LICENSE-jsQR.txt for the full Apache License 2.0 text.

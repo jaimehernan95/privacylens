@@ -11,11 +11,17 @@ const files = {
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/threats.css": ["threats.css", "text/css; charset=utf-8"],
   "/analyzer.js": ["analyzer.js", "text/javascript; charset=utf-8"],
+  "/ocr.js": ["ocr.js", "text/javascript; charset=utf-8"],
   "/script.js": ["script.js", "text/javascript; charset=utf-8"],
   "/qr.js": ["qr.js", "text/javascript; charset=utf-8"],
   "/threats.js": ["threats.js", "text/javascript; charset=utf-8"],
   "/vendor/qrcode-generator.js": ["vendor/qrcode-generator.js", "text/javascript; charset=utf-8"],
-  "/vendor/jsQR.js": ["vendor/jsQR.js", "text/javascript; charset=utf-8"]
+  "/vendor/jsQR.js": ["vendor/jsQR.js", "text/javascript; charset=utf-8"],
+  "/vendor/tesseract/tesseract.min.js": ["vendor/tesseract/tesseract.min.js", "text/javascript; charset=utf-8"],
+  "/vendor/tesseract/worker.min.js": ["vendor/tesseract/worker.min.js", "text/javascript; charset=utf-8"],
+  "/vendor/tesseract/tesseract-core-lstm.wasm.js": ["vendor/tesseract/tesseract-core-lstm.wasm.js", "text/javascript; charset=utf-8"],
+  "/vendor/tesseract/tesseract-core-lstm.wasm": ["vendor/tesseract/tesseract-core-lstm.wasm", "application/wasm"],
+  "/vendor/tesseract/eng.traineddata.gz": ["vendor/tesseract/eng.traineddata.gz", "application/octet-stream"]
 };
 
 const SYSTEM_PROMPT = [
@@ -33,7 +39,7 @@ function respond(res, status, body, contentType = "application/json; charset=utf
     "Content-Type": contentType,
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
-    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
     "Cache-Control": "no-store"
   });
   res.end(body);

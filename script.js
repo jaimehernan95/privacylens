@@ -245,7 +245,7 @@ async function analyzeAndShow(rawText, title, label = "UPLOADED TEXT", source = 
   if (!cleaned) {
     emptyState.hidden = false;
     resultsBox.hidden = true;
-    actionStatus.textContent = "That file or scan was empty. Choose a fictional .txt file or scan a QR code.";
+    actionStatus.textContent = "That file or scan was empty. Choose a fictional text file, screenshot, or scan with your camera.";
     scrollToEl(document.getElementById("workspace"));
     return;
   }
@@ -278,7 +278,7 @@ async function analyzeAndShow(rawText, title, label = "UPLOADED TEXT", source = 
   if (!card || card.error) {
     emptyState.hidden = false;
     resultsBox.hidden = true;
-    actionStatus.textContent = card?.error || "Could not check that text. Try a shorter fictional .txt file.";
+    actionStatus.textContent = card?.error || "Could not check that text. Try a shorter fictional file or screenshot.";
     scrollToEl(document.getElementById("workspace"));
     return;
   }
@@ -322,22 +322,79 @@ fileInput.addEventListener("change", async () => {
   if (window.PrivacyLensScanner) window.PrivacyLensScanner.stop();
 
   const name = file.name.toLowerCase();
-  const isTextFile = /\.(txt|text|md|log)$/.test(name) || file.type === "text/plain";
-  if (!isTextFile || file.size > 64000) {
+  const isImage = file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp)$/.test(name);
+  const isHtml = /\.(html?)$/.test(name) || file.type === "text/html";
+  const isTextFile = /\.(txt|text|md|csv|log)$/.test(name) || isHtml || file.type.startsWith("text/");
+
+  if (/\.(pdf|docx?)$/.test(name)) {
     emptyState.hidden = false;
     resultsBox.hidden = true;
-    actionStatus.textContent = "Choose a fictional plain-text (.txt) file under 64 KB. Image text reading is coming soon.";
+    actionStatus.textContent = "PDF and Word files aren't supported directly yet — take a screenshot of the fictional document or save it as plain text, then upload or scan it.";
+    scrollToEl(document.getElementById("workspace"));
+    fileInput.value = "";
+    return;
+  }
+
+  if (isImage) {
+    if (file.size > 8 * 1024 * 1024) {
+      emptyState.hidden = false;
+      resultsBox.hidden = true;
+      actionStatus.textContent = "Image is too large (limit is 8 MB). Crop or use a smaller screenshot.";
+      scrollToEl(document.getElementById("workspace"));
+      fileInput.value = "";
+      return;
+    }
+    if (!window.PrivacyLensOCR) {
+      emptyState.hidden = false;
+      resultsBox.hidden = true;
+      actionStatus.textContent = "On-device text reader is unavailable. Please refresh and try again.";
+      scrollToEl(document.getElementById("workspace"));
+      fileInput.value = "";
+      return;
+    }
+    emptyState.hidden = false;
+    resultsBox.hidden = true;
+    actionStatus.textContent = `Reading text from ${file.name} on your device… 0%`;
+    scrollToEl(document.getElementById("workspace"));
+    try {
+      const text = await window.PrivacyLensOCR.readImageText(file, (status, pct) => {
+        actionStatus.textContent = `Reading text from ${file.name} on your device… ${pct}%`;
+      });
+      if (!text) {
+        actionStatus.textContent = "No readable text found in that image. Try a clearer or closer screenshot.";
+        fileInput.value = "";
+        return;
+      }
+      await analyzeAndShow(text, file.name, "IMAGE TEXT SCAN", "upload", file.name);
+    } catch (error) {
+      emptyState.hidden = false;
+      resultsBox.hidden = true;
+      actionStatus.textContent = "Could not read text from that image. Try a clearer screenshot or a text file.";
+    }
+    fileInput.value = "";
+    return;
+  }
+
+  if (!isTextFile || file.size > 128000) {
+    emptyState.hidden = false;
+    resultsBox.hidden = true;
+    actionStatus.textContent = "Choose a fictional screenshot/photo (under 8 MB) or text file (TXT, MD, HTML, CSV under 128 KB).";
     scrollToEl(document.getElementById("workspace"));
     fileInput.value = "";
     return;
   }
   try {
-    const text = await decodeTextFile(file);
+    let text = await decodeTextFile(file);
+    if (isHtml) {
+      const doc = new DOMParser().parseFromString(text, "text/html");
+      doc.querySelectorAll("script, style, noscript").forEach(el => el.remove());
+      text = (doc.body?.textContent || "").replace(/\s+/g, " ").trim();
+    }
     await analyzeAndShow(text, file.name, "UPLOADED FILE", "upload", file.name);
   } catch (error) {
     emptyState.hidden = false;
     resultsBox.hidden = true;
-    actionStatus.textContent = "Could not read that file. Please try another fictional .txt file.";
+    actionStatus.textContent = "Could not read that file. Please try a fictional screenshot or text file.";
     scrollToEl(document.getElementById("workspace"));
   }
   fileInput.value = "";

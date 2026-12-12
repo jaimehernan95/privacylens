@@ -1,8 +1,10 @@
-// Generate and scan locally; never send camera frames to a server.
+// Generate QR codes and scan QR codes or text locally; never send camera frames to a server.
 const shareCode = document.getElementById("share-code");
 const shareStatus = document.getElementById("share-status");
 const scannerPanel = document.getElementById("qr-scanner");
 const stopScan = document.getElementById("stop-scan");
+const captureTextBtn = document.getElementById("capture-text");
+const photoCaptureInput = document.getElementById("photo-capture");
 const scanVideo = document.getElementById("scan-video");
 const scanCanvas = document.getElementById("scan-canvas");
 const scanStatus = document.getElementById("scan-status");
@@ -49,12 +51,16 @@ function stopCamera(message = "Camera stopped.", hidePanel = false) {
   cameraStream = null;
   scanVideo.srcObject = null;
   scanVideo.hidden = true;
+  if (captureTextBtn) {
+    captureTextBtn.hidden = true;
+    captureTextBtn.disabled = false;
+  }
   scanStatus.textContent = message;
   if (hidePanel) scannerPanel.hidden = true;
 }
 
 function handleCode(value) {
-  stopCamera("Scan complete. Review the analysis below.");
+  stopCamera("QR code scanned. Review the analysis below.");
   scanLink.hidden = true;
   scanLink.removeAttribute("href");
   scanLink.textContent = "";
@@ -73,6 +79,29 @@ function handleCode(value) {
   }
 }
 
+async function runOcrOnSource(source, labelTitle) {
+  if (!window.PrivacyLensOCR) {
+    scanStatus.textContent = "On-device text reader is unavailable. Please refresh and try again.";
+    return;
+  }
+  scanStatus.textContent = "Reading text on your device… 0%";
+  try {
+    const text = await window.PrivacyLensOCR.readImageText(source, (status, pct) => {
+      scanStatus.textContent = `Reading text on your device… ${pct}%`;
+    });
+    if (!text) {
+      scanStatus.textContent = "No readable text found. Move closer, hold steady in good light, or tap Take photo.";
+      return;
+    }
+    scanStatus.textContent = "Text read on your device. Review the analysis below.";
+    if (window.PrivacyLensApp) {
+      await window.PrivacyLensApp.analyzeAndShow(text, labelTitle, "SCANNED TEXT", "scan");
+    }
+  } catch (error) {
+    scanStatus.textContent = "Could not read text from that image. Try Take photo in good lighting.";
+  }
+}
+
 function scanVideoFrame(session) {
   if (session !== scanSession || !cameraStream) return;
   if (scanVideo.readyState >= 2 && scanVideo.videoWidth && scanVideo.videoHeight) {
@@ -82,13 +111,37 @@ function scanVideoFrame(session) {
     const context = scanCanvas.getContext("2d", { willReadFrequently: true });
     context.drawImage(scanVideo, 0, 0, scanCanvas.width, scanCanvas.height);
     const pixels = context.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
-    const code = jsQR(pixels.data, pixels.width, pixels.height, { inversionAttempts: "dontInvert" });
+    const code = jsQR(pixels.data, pixels.width, pixels.height, { inversionAttempts: "attemptBoth" });
     if (code) {
       handleCode(code.data);
       return;
     }
   }
   scanFrame = requestAnimationFrame(() => scanVideoFrame(session));
+}
+
+async function captureAndReadText() {
+  if (!cameraStream || !scanVideo.videoWidth || !scanVideo.videoHeight) {
+    scanStatus.textContent = "Camera is not ready yet. Wait a second or use Take photo.";
+    return;
+  }
+  captureTextBtn.disabled = true;
+  const scale = Math.min(1, 1600 / scanVideo.videoWidth);
+  scanCanvas.width = Math.round(scanVideo.videoWidth * scale);
+  scanCanvas.height = Math.round(scanVideo.videoHeight * scale);
+  const context = scanCanvas.getContext("2d", { willReadFrequently: true });
+  context.drawImage(scanVideo, 0, 0, scanCanvas.width, scanCanvas.height);
+
+  // Check for QR first in the sharper capture
+  const pixels = context.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+  const code = jsQR(pixels.data, pixels.width, pixels.height, { inversionAttempts: "attemptBoth" });
+  if (code) {
+    handleCode(code.data);
+    return;
+  }
+
+  stopCamera("Frame captured. Reading text on your device…");
+  await runOcrOnSource(scanCanvas, "Camera text capture");
 }
 
 async function openCameraScanner() {
@@ -101,15 +154,18 @@ async function openCameraScanner() {
   scanLink.textContent = "";
 
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-    scanStatus.textContent = "Camera access needs HTTPS or localhost and a browser that supports camera access.";
+    scanStatus.textContent = "Live camera preview needs HTTPS or localhost. You can still tap Take photo below.";
     return;
   }
 
   stopCamera("Starting camera…", false);
   const session = ++scanSession;
-  scanStatus.textContent = "Allow camera access when your browser asks. Point the camera at a QR code.";
+  scanStatus.textContent = "Allow camera access when asked. Point at a QR code, or tap Capture & read text for printed/screen text.";
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
     if (session !== scanSession) {
       stream.getTracks().forEach(track => track.stop());
       return;
@@ -119,17 +175,37 @@ async function openCameraScanner() {
     scanVideo.hidden = false;
     await scanVideo.play();
     if (session !== scanSession) return;
-    scanStatus.textContent = "Camera is on. Point it at a QR code; it stops automatically after a scan.";
+    captureTextBtn.hidden = false;
+    captureTextBtn.disabled = false;
+    scanStatus.textContent = "Camera is on. QR codes scan automatically — for text, aim clearly and tap Capture & read text.";
     scanVideoFrame(session);
   } catch (error) {
     if (session === scanSession) {
-      stopCamera("Could not start the camera. Check browser permissions, camera availability, and workplace policies.", false);
+      stopCamera("Could not start live camera preview. Try Take photo below, or check browser permissions.", false);
     }
   }
 }
 
 heroScan.addEventListener("click", openCameraScanner);
 stopScan.addEventListener("click", () => stopCamera("Camera stopped.", true));
+if (captureTextBtn) captureTextBtn.addEventListener("click", captureAndReadText);
+
+if (photoCaptureInput) {
+  photoCaptureInput.addEventListener("click", () => { photoCaptureInput.value = ""; });
+  photoCaptureInput.addEventListener("change", async () => {
+    const file = photoCaptureInput.files[0];
+    if (!file) return;
+    stopCamera("Photo selected. Reading text on your device…", false);
+    if (file.size > 8 * 1024 * 1024) {
+      scanStatus.textContent = "Photo is too large (limit is 8 MB).";
+      photoCaptureInput.value = "";
+      return;
+    }
+    await runOcrOnSource(file, file.name || "Camera photo");
+    photoCaptureInput.value = "";
+  });
+}
+
 window.PrivacyLensScanner = { stop: () => stopCamera("Camera stopped.", true) };
 
 document.addEventListener("visibilitychange", () => {

@@ -192,6 +192,8 @@ h1 {
 }
 .scanner-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .scanner-head h3 { margin: 0; font-size: 1rem; }
+.scanner-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 8px; }
+.scanner-actions button[hidden] { display: none; }
 .scan-video { display: block; width: min(100%, 420px); max-height: 280px; background: #1d2420; margin: 12px 0; border-radius: 6px; }
 .scan-video[hidden] { display: none; }
 .qr-status { overflow-wrap: anywhere; font-size: .88rem; color: #36473d; margin: 8px 0; }

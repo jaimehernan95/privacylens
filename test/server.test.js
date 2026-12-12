@@ -23,12 +23,18 @@ test("serves the demo, analyzer, threats map, and browser scripts", async () => 
   assert.match(html, /PrivacyLens Workspace &mdash; Product Demo/);
   assert.doesNotMatch(html, /data-sample="normal"/);
   assert.equal((await fetch(`${base}/analyzer.js`)).status, 200);
+  assert.equal((await fetch(`${base}/ocr.js`)).status, 200);
   assert.equal((await fetch(`${base}/qr.js`)).status, 200);
   assert.equal((await fetch(`${base}/threats.html`)).status, 200);
   assert.equal((await fetch(`${base}/threats`)).status, 200);
   assert.equal((await fetch(`${base}/threats.css`)).status, 200);
   assert.equal((await fetch(`${base}/threats.js`)).status, 200);
   assert.equal((await fetch(`${base}/vendor/jsQR.js`)).status, 200);
+  assert.equal((await fetch(`${base}/vendor/tesseract/tesseract.min.js`)).status, 200);
+  assert.equal((await fetch(`${base}/vendor/tesseract/worker.min.js`)).status, 200);
+  assert.equal((await fetch(`${base}/vendor/tesseract/tesseract-core-lstm.wasm.js`)).status, 200);
+  assert.equal((await fetch(`${base}/vendor/tesseract/tesseract-core-lstm.wasm`)).status, 200);
+  assert.equal((await fetch(`${base}/vendor/tesseract/eng.traineddata.gz`)).status, 200);
   const health = await fetch(`${base}/healthz`);
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { status: "ok" });

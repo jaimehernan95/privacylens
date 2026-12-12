@@ -7,7 +7,9 @@
   <link rel="stylesheet" href="style.css">
   <script src="vendor/qrcode-generator.js" defer></script>
   <script src="vendor/jsQR.js" defer></script>
+  <script src="vendor/tesseract/tesseract.min.js" defer></script>
   <script src="analyzer.js" defer></script>
+  <script src="ocr.js" defer></script>
   <script src="script.js" defer></script>
   <script src="qr.js" defer></script>
 </head>
@@ -27,15 +29,15 @@
     <section class="hero wrap" aria-labelledby="page-title">
       <p class="eyebrow">TEAM 07 / PRODUCT DEMO</p>
       <h1 id="page-title">Understand privacy text before you act</h1>
-      <p class="intro-copy">Upload a fictional <code>.txt</code> file or scan with your camera to see what it means for your data, what to do now, and what to keep an eye on.</p>
+      <p class="intro-copy">Upload a fictional file, screenshot, or photo &mdash; or scan with your camera &mdash; to see what it means for your data, what to do now, and what to keep an eye on.</p>
       <div class="hero-actions">
         <label class="btn-primary upload-label" id="hero-upload">
-          <input id="file-upload" class="sr-only" type="file" accept=".txt,text/plain,.text,.md">
+          <input id="file-upload" class="sr-only" type="file" accept="image/*,.txt,.text,.md,.csv,.html,.htm,.log,text/plain,text/html,text/markdown,text/csv">
           Upload file
         </label>
         <button type="button" class="btn-outline" id="hero-scan">Scan</button>
       </div>
-      <p class="upload-note">Images coming soon &mdash; upload fictional <code>.txt</code> files or scan QR codes now.</p>
+      <p class="upload-note">Supports screenshots, photos, and text files (TXT, MD, HTML, CSV) &mdash; images are read on your device and never uploaded.</p>
       <div class="notice"><strong>Fictional examples only.</strong> Do not upload or scan real personal information or real documents. Not legal advice.</div>
     </section>
 
@@ -62,20 +64,27 @@
           <div class="results-pane">
             <div class="scanner-panel" id="qr-scanner" hidden>
               <div class="scanner-head">
-                <h3>Camera scanner</h3>
+                <h3>Camera scanner (text &amp; QR)</h3>
                 <button id="stop-scan" class="secondary-button btn-sm" type="button">Stop camera</button>
               </div>
               <video id="scan-video" class="scan-video" playsinline muted hidden aria-label="Camera preview"></video>
               <canvas id="scan-canvas" hidden></canvas>
-              <p id="scan-status" class="qr-status" role="status">Point your camera at a fictional QR code.</p>
+              <div class="scanner-actions">
+                <button id="capture-text" class="action-button btn-sm" type="button" hidden>Capture &amp; read text</button>
+                <label class="secondary-button btn-sm upload-label">
+                  <input id="photo-capture" class="sr-only" type="file" accept="image/*" capture="environment">
+                  Take photo
+                </label>
+              </div>
+              <p id="scan-status" class="qr-status" role="status">Point your camera at a fictional message or QR code, then tap Capture &amp; read text.</p>
               <a id="scan-link" class="scan-link" target="_blank" rel="noopener noreferrer" hidden></a>
-              <p class="qr-hint">Camera access needs HTTPS or localhost and browser permission. Scan fictional or public codes only.</p>
+              <p class="qr-hint">Images stay on your device for on-device text reading. Camera access needs HTTPS or localhost and browser permission.</p>
             </div>
 
             <div class="empty-state" id="empty-state">
               <p class="empty-kicker">READY TO CHECK</p>
               <h3>Upload a fictional file, scan a code, or choose an example</h3>
-              <p id="action-status" role="status">Your reviewed result will appear here as soon as you upload a fictional <code>.txt</code> file, scan with the camera, or select one of the three examples.</p>
+              <p id="action-status" role="status">Your reviewed result will appear here as soon as you upload a fictional file or image, scan with the camera, or select one of the three examples.</p>
             </div>
 
             <div class="results" id="results" hidden>
