@@ -68,7 +68,15 @@ function showSample(key) {
   buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.sample === key)));
 }
 
-buttons.forEach(button => button.addEventListener("click", () => showSample(button.dataset.sample)));
+buttons.forEach(button => button.addEventListener("click", event => {
+  showSample(button.dataset.sample);
+  // For touch and mouse on small screens, bring the answer into view. Keyboard
+  // users keep their place and hear the existing live-region announcement.
+  if (event.detail > 0 && window.matchMedia("(max-width: 900px)").matches) {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("results").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  }
+}));
 showSample("scam");
 
 async function loadSharedExamples() {
