@@ -72,8 +72,9 @@ const cveList = document.getElementById("cve-list");
 const toggleSpinBtn = document.getElementById("toggle-spin");
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-let rotLon = -65;
-let rotLat = 26;
+const TORONTO = { name: "Toronto, Canada", lat: 43.65, lon: -79.38 };
+let rotLon = TORONTO.lon;
+let rotLat = 34;
 let zoom = 1;
 let targetZoom = 1;
 let velLon = 0;
@@ -385,35 +386,40 @@ function drawGlobe() {
     }
   }
 
-  // Animated amber/gold telemetry arcs between active hotspots
-  if (layers.arcs && activeMarkers.length > 1) {
-    const hub = activeMarkers[0];
-    const pHub = project(hub.lon, hub.lat, cx, cy, r);
-    for (let i = 1; i < Math.min(activeMarkers.length, 10); i++) {
+  // Honest SANS ISC global scanner radar pulses (no fabricated country-to-country flight paths)
+  if (layers.arcs && activeMarkers.length > 0) {
+    for (let i = 0; i < Math.min(activeMarkers.length, 10); i++) {
       const m = activeMarkers[i];
       const p = project(m.lon, m.lat, cx, cy, r);
-      if (!p.visible && !pHub.visible) continue;
-      const mx = (p.x + pHub.x) / 2;
-      const my = (p.y + pHub.y) / 2 - Math.min(75, Math.hypot(p.x - pHub.x, p.y - pHub.y) * 0.25);
-
-      ctx.strokeStyle = "rgba(250, 204, 21, 0.34)";
+      if (!p.visible) continue;
+      const phase = reduceMotion ? 0.55 : ((arcProgress + i * 0.17) % 1);
+      const ringR = 8 + phase * 34;
+      const alpha = (1 - phase) * 0.55;
+      ctx.strokeStyle = `rgba(250, 204, 21, ${alpha.toFixed(2)})`;
       ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.quadraticCurveTo(mx, my, pHub.x, pHub.y);
+      ctx.arc(p.x, p.y, ringR, 0, Math.PI * 2);
       ctx.stroke();
-
-      if (!reduceMotion) {
-        const t = (arcProgress + i * 0.13) % 1;
-        const inv = 1 - t;
-        const sx = inv * inv * p.x + 2 * inv * t * mx + t * t * pHub.x;
-        const sy = inv * inv * p.y + 2 * inv * t * my + t * t * pHub.y;
-        ctx.fillStyle = "#fde047";
-        ctx.beginPath();
-        ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
     }
+  }
+
+  // Calm green home beacon on Toronto, Canada
+  const tor = project(TORONTO.lon, TORONTO.lat, cx, cy, r);
+  if (tor.visible) {
+    ctx.beginPath();
+    ctx.arc(tor.x, tor.y, 11, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(74, 222, 128, 0.24)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(tor.x, tor.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#22c55e";
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.font = "700 12px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillStyle = "#bbf7d0";
+    ctx.fillText("Toronto, CA", tor.x + 9, tor.y - 6);
   }
 
   // Pulsing live incident markers
@@ -615,10 +621,10 @@ toggleSpinBtn.addEventListener("click", () => {
 
 document.getElementById("reset-view").addEventListener("click", () => {
   selectedCode = null;
-  targetLon = -65;
-  targetLat = 26;
+  targetLon = TORONTO.lon;
+  targetLat = 34;
   targetZoom = 1;
-  selectedRegion.textContent = "Drag with mouse or finger to rotate Earth · Scroll or pinch to zoom";
+  selectedRegion.textContent = "Centered on Toronto, Canada (green pin) · Red dots = reported country counts (not flight paths)";
   document.querySelectorAll(".country-btn").forEach(btn => btn.setAttribute("aria-pressed", "false"));
 });
 

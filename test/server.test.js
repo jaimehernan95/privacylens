@@ -27,6 +27,8 @@ test("serves the demo, analyzer, threats map, and browser scripts", async () => 
   assert.equal((await fetch(`${base}/qr.js`)).status, 200);
   assert.equal((await fetch(`${base}/threats.html`)).status, 200);
   assert.equal((await fetch(`${base}/threats`)).status, 200);
+  assert.equal((await fetch(`${base}/slides.html`)).status, 200);
+  assert.equal((await fetch(`${base}/slides`)).status, 200);
   assert.equal((await fetch(`${base}/threats.css`)).status, 200);
   assert.equal((await fetch(`${base}/threats.js`)).status, 200);
   assert.equal((await fetch(`${base}/vendor/jsQR.js`)).status, 200);

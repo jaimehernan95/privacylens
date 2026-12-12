@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PrivacyLens — Team 07 Presentation</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --bg: #f6f8f5;
+      --ink: #16211c;
+      --muted: #4b5c53;
+      --accent: #265941;
+      --accent-soft: #e7f2ec;
+      --red: #b3261e;
+      --red-soft: #fceeee;
+      --yellow: #8a5a00;
+      --yellow-soft: #fff6db;
+      --border: #d5dfd7;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #0d1612; color: var(--ink); overflow: hidden; }
+    .deck { width: 100vw; height: 100vh; display: grid; place-items: center; padding: 18px; }
+    .slide {
+      display: none;
+      width: min(100%, calc((100vh - 36px) * 16 / 9));
+      aspect-ratio: 16 / 9;
+      background: var(--bg);
+      border-radius: 12px;
+      padding: clamp(18px, 3vw, 42px);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, .45);
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .slide.active { display: flex; }
+    .slide.dark { background: radial-gradient(circle at 75% 45%, #12263f 0%, #07101c 65%, #040810 100%); color: #eef4fc; }
+    .slide.dark .kicker { color: #60a5fa; }
+    .slide.dark .sub { color: #cbd5e1; }
+    .slide.dark .card { background: rgba(15, 23, 42, .75); border-color: rgba(148, 163, 184, .25); color: #f1f5f9; }
+    .slide.dark .card p { color: #cbd5e1; }
+    .slide.dark .slide-foot { color: #94a3b8; border-top-color: rgba(148, 163, 184, .2); }
+
+    .kicker { font-size: clamp(.78rem, 1.1vw, .95rem); font-weight: 800; letter-spacing: .12em; color: var(--accent); text-transform: uppercase; margin: 0 0 10px; }
+    h1 { font-size: clamp(2.2rem, 4.8vw, 4.2rem); line-height: 1.05; letter-spacing: -.035em; margin: 0 0 16px; }
+    h2 { font-size: clamp(1.7rem, 3.3vw, 2.9rem); line-height: 1.1; letter-spacing: -.03em; margin: 0 0 14px; }
+    .sub { font-size: clamp(1rem, 1.75vw, 1.45rem); color: var(--muted); max-width: 820px; margin: 0; line-height: 1.4; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 22px; }
+    .card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: clamp(14px, 1.8vw, 22px);
+    }
+    .card h3 { margin: 0 0 8px; font-size: clamp(1rem, 1.45vw, 1.28rem); }
+    .card p, .card li { margin: 0; font-size: clamp(.86rem, 1.2vw, 1.05rem); color: var(--muted); line-height: 1.45; }
+    .card ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+
+    /* Updated Architecture Diagram (replaces v1 slide) */
+    .arch-flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .arch-step {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 11px;
+    }
+    .arch-step.is-mcp { border-top-color: #1d4ed8; background: #f4f8ff; }
+    .arch-num { font-size: clamp(.65rem, .85vw, .76rem); font-weight: 800; color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+    .arch-step.is-mcp .arch-num { color: #1d4ed8; }
+    .arch-step h3 { margin: 4px 0 4px; font-size: clamp(.82rem, 1.1vw, 1rem); }
+    .arch-step p { margin: 0; font-size: clamp(.7rem, .9vw, .84rem); color: var(--muted); line-height: 1.32; }
+    .mcp-bar {
+      margin-top: 10px;
+      background: #143628;
+      color: #eef6f1;
+      border-radius: 8px;
+      padding: 11px 14px;
+    }
+    .mcp-bar h3 { margin: 0 0 8px; font-size: clamp(.82rem, 1.05vw, 1rem); }
+    .mcp-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .mcp-box { background: #ffffff; color: var(--ink); border-radius: 6px; padding: 8px 10px; }
+    .mcp-box strong { display: block; font-size: clamp(.74rem, .95vw, .88rem); margin-bottom: 2px; }
+    .mcp-box span { font-size: clamp(.66rem, .84vw, .78rem); color: var(--muted); line-height: 1.3; display: block; }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .pill { padding: 8px 14px; border-radius: 999px; font-weight: 750; font-size: clamp(.82rem, 1.15vw, 1rem); }
+    .pill-red { background: var(--red-soft); color: var(--red); border: 1px solid #f2c6c3; }
+    .pill-yellow { background: var(--yellow-soft); color: var(--yellow); border: 1px solid #efd691; }
+    .pill-green { background: var(--accent-soft); color: var(--accent); border: 1px solid #bddac8; }
+
+    .cta-row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 22px; }
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 12px 22px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 750;
+      font-size: clamp(.9rem, 1.25vw, 1.05rem);
+      text-decoration: none;
+    }
+    .cta-btn.alt { background: #ffffff; color: var(--accent); border: 1px solid var(--accent); }
+
+    .slide-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      font-size: clamp(.74rem, 1vw, .88rem);
+      color: var(--muted);
+    }
+    .nav-controls {
+      position: fixed;
+      right: 26px;
+      bottom: 24px;
+      display: flex;
+      gap: 8px;
+      z-index: 20;
+    }
+    .nav-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, .25);
+      background: rgba(15, 23, 20, .82);
+      color: #ffffff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-btn:hover { background: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="deck" id="deck">
+    <!-- Slide 1: Title -->
+    <section class="slide active" aria-label="Slide 1: PrivacyLens">
+      <div>
+        <p class="kicker">Team 07 &middot; Toronto Public Library &middot; AI for Digital Rights (Dec 12, 2026)</p>
+        <h1>PrivacyLens</h1>
+        <p class="sub">Upload a fictional file or screenshot, or scan with your camera, to see what a privacy message asks for, what it leaves out, and what to do next&mdash;grounded in exact quotes.</p>
+        <div class="pill-row">
+          <span class="pill pill-red">&#9679; RED &middot; High risk</span>
+          <span class="pill pill-yellow">&#9650; YELLOW &middot; Take a closer look</span>
+          <span class="pill pill-green">&#9632; GREEN &middot; Low risk + disclaimer</span>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>Built for everyday Toronto residents, newcomers &amp; seniors</span>
+        <span>1 / 6 &middot; Arrow keys, Space, or click</span>
+      </div>
+    </section>
+
+    <!-- Slide 2: Problem & Global Awareness -->
+    <section class="slide dark" aria-label="Slide 2: The Problem">
+      <div>
+        <p class="kicker">The Problem &amp; Why Now</p>
+        <h2>Encryption is the last line of defense. Awareness comes first.</h2>
+        <p class="sub">Global security feeds show cyber incidents never stop&mdash;yet residents face personal-data traps written to confuse or rush them.</p>
+        <div class="grid-3">
+          <div class="card">
+            <h3>1. Targeted (Scams)</h3>
+            <p>Urgent delivery texts, SIN threats, and lookalike links (<code>rn</code>&rarr;<code>m</code>, Cyrillic homoglyphs) push people to give away secrets before encryption can help.</p>
+          </div>
+          <div class="card">
+            <h3>2. Agreed To (Fine Print)</h3>
+            <p>Online store privacy notices bury saved payment cards, marketing sharing, and missing data-retention timelines.</p>
+          </div>
+          <div class="card">
+            <h3>3. Exposed (Breaches)</h3>
+            <p>Breach notices use cautious regulator wording (&ldquo;may have been exposed&rdquo;) and often omit when the intrusion was discovered.</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>Live global map centered on Toronto, Canada (CISA KEV, SANS ISC, ransomware.live)</span>
+        <span>2 / 6</span>
+      </div>
+    </section>
+
+    <!-- Slide 3: What It Does -->
+    <section class="slide" aria-label="Slide 3: What PrivacyLens Does">
+      <div>
+        <p class="kicker">The Solution</p>
+        <h2>One calm tool for messages, store notices, and breach alerts</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Works on phones &amp; laptops</h3>
+            <ul>
+              <li><strong>Upload file:</strong> screenshots, photos, TXT, MD, HTML, or CSV.</li>
+              <li><strong>Scan:</strong> live camera QR scan, <em>Capture &amp; read text</em>, and <em>Take photo</em> (on-device Tesseract.js OCR).</li>
+              <li><strong>3 built-in examples:</strong> Suspicious message, Online store privacy notice, Breach notice.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Clear 4-part reviewed output</h3>
+            <ul>
+              <li><strong>1. What you uploaded</strong> &amp; <strong>2. What it&rsquo;s asking</strong> (with exact quote).</li>
+              <li><strong>3. Do now</strong> &amp; <strong>4. Keep an eye on</strong> (PIPEDA/OPC, MFIPPA/IPC, CAFC, Service Canada).</li>
+              <li><strong>Agent approval &amp; confidence</strong> shown right on every card.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>Fictional examples only &middot; Zero server storage of user text or images</span>
+        <span>3 / 6</span>
+      </div>
+    </section>
+
+    <!-- Slide 4: Updated Architecture (replaces old v1 slide) -->
+    <section class="slide" aria-label="Slide 4: How PrivacyLens Checks a Message">
+      <div>
+        <p class="kicker">Implementation &middot; Updated Architecture</p>
+        <h2>How PrivacyLens checks a message today</h2>
+        <div class="arch-flow">
+          <div class="arch-step">
+            <span class="arch-num">1 &middot; Browser</span>
+            <h3>Upload or Scan</h3>
+            <p>On-device Tesseract OCR &amp; jsQR. Images never leave your phone.</p>
+          </div>
+          <div class="arch-step">
+            <span class="arch-num">2 &middot; Server</span>
+            <h3>Node.js + Render</h3>
+            <p>Zero-dependency server hosting <code>/api/analyze</code> &amp; <code>/mcp</code>.</p>
+          </div>
+          <div class="arch-step is-mcp">
+            <span class="arch-num">3 &middot; MCP Agents</span>
+            <h3>Orchestrator &rarr; Reviewer</h3>
+            <p>Live AI or Rule Engine extracts; Reviewer audits every quote.</p>
+          </div>
+          <div class="arch-step">
+            <span class="arch-num">4 &middot; Result</span>
+            <h3>4-Part Risk Card</h3>
+            <p>Red/Yellow/Green card with Approval, Confidence &amp; actions.</p>
+          </div>
+        </div>
+        <div class="mcp-bar">
+          <h3>MCP Server (<code>POST /mcp</code>): Built-in guardrails</h3>
+          <div class="mcp-boxes">
+            <div class="mcp-box">
+              <strong>Spoof Detector</strong>
+              <span>Delivery links, <code>rn</code>&rarr;<code>m</code>, homoglyphs &amp; <code>-@</code>.</span>
+            </div>
+            <div class="mcp-box">
+              <strong>Quote Reviewer</strong>
+              <span>Verbatim quote check + confidence &amp; approval.</span>
+            </div>
+            <div class="mcp-box">
+              <strong>Canadian Actions</strong>
+              <span>Fixed PIPEDA/OPC, MFIPPA/IPC &amp; CAFC tables.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>Live on Render &middot; 8 automated tests passing</span>
+        <span>4 / 6</span>
+      </div>
+    </section>
+
+    <!-- Slide 5: Honest Limits & Privacy -->
+    <section class="slide" aria-label="Slide 5: What It Cannot Do">
+      <div>
+        <p class="kicker">Honest Check &middot; Limitations &amp; Privacy</p>
+        <h2>What PrivacyLens cannot do (and why we say so clearly)</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Clear boundaries</h3>
+            <ul>
+              <li><strong>Not legal advice</strong> and never declares any message &ldquo;100% safe&rdquo;.</li>
+              <li><strong>Rule-based mode without an AI key:</strong> every card transparently states whether it ran <em>Rule-Based Check</em> or <em>Live AI</em>.</li>
+              <li><strong>Basic OCR limits:</strong> reads printed &amp; screen text well, but small handwritten pen marks on paper can be missed without a forensics model.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Privacy &amp; data honesty</h3>
+            <ul>
+              <li><strong>Fictional examples only</strong> in this hackathon prototype.</li>
+              <li><strong>Images stay on-device</strong> (OCR runs locally in WebAssembly).</li>
+              <li><strong>No server database for user uploads:</strong> text is analyzed in memory and discarded.</li>
+              <li><strong>Global map honesty:</strong> centered on Toronto; shows reported country counts &amp; scanner pulses&mdash;not invented flight paths.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>Honest limits are part of digital-rights design</span>
+        <span>5 / 6</span>
+      </div>
+    </section>
+
+    <!-- Slide 6: Demo & What's Next -->
+    <section class="slide" aria-label="Slide 6: Live Demo & What's Next">
+      <div>
+        <p class="kicker">Try It Live &middot; What&rsquo;s Next</p>
+        <h2>See it working right now</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Golden demo path</h3>
+            <ul>
+              <li>1. Open <strong>Live threats</strong> (Toronto-centered 3D Earth) to frame why awareness precedes encryption.</li>
+              <li>2. Click <strong>Present the solution</strong> &rarr; check the Online Store privacy notice &amp; Breach notice.</li>
+              <li>3. Upload a fictional delivery scam file or scan text on a phone &rarr; inspect Red risk, quotes, and Reviewer approval.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>What&rsquo;s next after today</h3>
+            <ul>
+              <li>Connect an organizer-approved AI provider key on Render.</li>
+              <li>Add opt-in on-device history to highlight changes between breach updates (&ldquo;may have&rdquo; &rarr; &ldquo;confirmed&rdquo;).</li>
+              <li>Add PDF reading &amp; multilingual support for Toronto communities.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="cta-row">
+          <a class="cta-btn" href="./threats.html">1. Open Live Global Map &rarr;</a>
+          <a class="cta-btn alt" href="./">2. Open PrivacyLens App &rarr;</a>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>Live URL: privacylens-8vbz.onrender.com &middot; Repo: github.com/jaimehernan95/privacylens</span>
+        <span>6 / 6</span>
+      </div>
+    </section>
+  </div>
+
+  <div class="nav-controls" aria-label="Slide navigation">
+    <button type="button" class="nav-btn" id="prev-slide" aria-label="Previous slide">&larr;</button>
+    <button type="button" class="nav-btn" id="next-slide" aria-label="Next slide">&rarr;</button>
+  </div>
+
+  <script>
+    const slides = [...document.querySelectorAll(".slide")];
+    let idx = 0;
+    function show(n) {
+      idx = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+    }
+    document.getElementById("prev-slide").addEventListener("click", () => show(idx - 1));
+    document.getElementById("next-slide").addEventListener("click", () => show(idx + 1));
+    document.getElementById("deck").addEventListener("click", e => {
+      if (e.target.closest("a, button")) return;
+      show(idx + 1);
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); show(idx + 1); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(idx - 1); }
+      else if (e.key === "Home") show(0);
+      else if (e.key === "End") show(slides.length - 1);
+    });
+  </script>
+</body>
+</html>
