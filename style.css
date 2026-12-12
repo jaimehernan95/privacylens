@@ -414,3 +414,5 @@ h1 {
 @media (max-width: 900px) {
   .step-list, .demo-grid { grid-template-columns: 1fr; }
 }
+a.nav-icon-btn { text-decoration: none; }
+a.nav-icon-btn[aria-current="page"] { border-color: #265941; color: #265941; background: #eaf2ed; }
