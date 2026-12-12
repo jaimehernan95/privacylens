@@ -70,3 +70,26 @@ function showSample(key) {
 
 buttons.forEach(button => button.addEventListener("click", () => showSample(button.dataset.sample)));
 showSample("scam");
+
+async function loadSharedExamples() {
+  if (!["https:", "http:"].includes(location.protocol)) return;
+  try {
+    const response = await fetch("/api/examples", { signal: AbortSignal.timeout(6000) });
+    if (!response.ok) return;
+    const rows = await response.json();
+    const fields = ["index", "title", "type", "text", "resultTitle", "summary", "noticing"];
+    if (!Array.isArray(rows) || rows.length !== 3 || new Set(rows.map(row => row.id)).size !== 3) return;
+    for (const row of rows) {
+      const content = row.content;
+      if (!Object.hasOwn(samples, row.id) || !content || !fields.every(field => typeof content[field] === "string" && content[field].length > 0 && content[field].length <= 4000)) return;
+      if (!Array.isArray(content.findings) || !content.findings.length || content.findings.length > 10 || !content.findings.every(item => Array.isArray(item) && item.length === 2 && item.every(part => typeof part === "string" && part.length > 0 && part.length <= 1000) && content.text.includes(item[1]))) return;
+    }
+    for (const row of rows) samples[row.id] = row.content;
+    document.getElementById("data-status").textContent = "Using shared examples.";
+    showSample(document.querySelector('.sample-button[aria-pressed="true"]').dataset.sample);
+  } catch (error) {
+    // Keep the prepared local examples when the service cannot be reached.
+  }
+}
+
+loadSharedExamples();
