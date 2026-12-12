@@ -130,6 +130,7 @@ async function openCameraScanner() {
 
 heroScan.addEventListener("click", openCameraScanner);
 stopScan.addEventListener("click", () => stopCamera("Camera stopped.", true));
+window.PrivacyLensScanner = { stop: () => stopCamera("Camera stopped.", true) };
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && cameraStream) stopCamera("Camera stopped because the page was hidden.", false);

@@ -65,8 +65,13 @@
   }
 
   function extractOrganization(text) {
-    const prefix = text.match(/^(?:fictional (?:message|notice):\s*)?([A-Z][A-Za-z0-9&' -]{1,36}):/);
-    if (prefix) return prefix[1].trim();
+    const prefix = text.match(/^(?:fictional (?:message|notice|reminder|example):\s*)?([A-Z][A-Za-z0-9&' -]{1,36}):/);
+    if (prefix) {
+      const candidate = prefix[1].trim();
+      if (!/^(fictional\b|note|reminder|subject|warning|alert|update|notice|message|example)/i.test(candidate)) {
+        return candidate;
+      }
+    }
     const named = text.match(/\b(Larkfield Market|Lakeside Public Library|Service Canada|Canada Post|USPS|Purolator|FedEx|UPS|DHL|CRA)\b/i);
     if (named) return named[1];
     const consentTo = text.match(/consent to ([A-Z][A-Za-z0-9&' -]{2,36})'s/i);

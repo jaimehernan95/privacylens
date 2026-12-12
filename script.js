@@ -250,6 +250,12 @@ async function analyzeAndShow(rawText, title, label = "UPLOADED TEXT", source = 
     return;
   }
 
+  // Show immediate feedback while analyzing
+  emptyState.hidden = false;
+  resultsBox.hidden = true;
+  actionStatus.textContent = filename ? `Analyzing ${filename}…` : "Analyzing text…";
+  scrollToEl(document.getElementById("workspace"));
+
   let card = null;
   if (["https:", "http:"].includes(location.protocol)) {
     try {
@@ -306,19 +312,21 @@ buttons.forEach(button => button.addEventListener("click", event => {
 }));
 buttons.forEach(button => button.addEventListener("animationend", () => button.classList.remove("is-pulsing")));
 
-document.getElementById("hero-upload").addEventListener("click", () => {
+fileInput.addEventListener("click", () => {
   fileInput.value = "";
-  fileInput.click();
 });
 
 fileInput.addEventListener("change", async () => {
   const file = fileInput.files[0];
   if (!file) return;
+  if (window.PrivacyLensScanner) window.PrivacyLensScanner.stop();
+
   const name = file.name.toLowerCase();
-  if (!name.endsWith(".txt") || file.size > 48000) {
+  const isTextFile = /\.(txt|text|md|log)$/.test(name) || file.type === "text/plain";
+  if (!isTextFile || file.size > 64000) {
     emptyState.hidden = false;
     resultsBox.hidden = true;
-    actionStatus.textContent = "Choose a fictional .txt file under 48 KB. Image text reading is coming soon.";
+    actionStatus.textContent = "Choose a fictional plain-text (.txt) file under 64 KB. Image text reading is coming soon.";
     scrollToEl(document.getElementById("workspace"));
     fileInput.value = "";
     return;

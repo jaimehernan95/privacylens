@@ -23,15 +23,16 @@
     </div>
   </header>
 
-  <input id="file-upload" class="sr-only" type="file" accept=".txt,text/plain" aria-label="Upload a fictional text file">
-
   <main>
     <section class="hero wrap" aria-labelledby="page-title">
       <p class="eyebrow">TEAM 07 / PRODUCT DEMO</p>
       <h1 id="page-title">Understand privacy text before you act</h1>
       <p class="intro-copy">Upload a fictional <code>.txt</code> file or scan with your camera to see what it means for your data, what to do now, and what to keep an eye on.</p>
       <div class="hero-actions">
-        <button type="button" class="btn-primary" id="hero-upload">Upload file (.txt)</button>
+        <label class="btn-primary upload-label" id="hero-upload">
+          <input id="file-upload" class="sr-only" type="file" accept=".txt,text/plain,.text,.md">
+          Upload file
+        </label>
         <button type="button" class="btn-outline" id="hero-scan">Scan</button>
       </div>
       <p class="upload-note">Images coming soon &mdash; upload fictional <code>.txt</code> files or scan QR codes now.</p>
