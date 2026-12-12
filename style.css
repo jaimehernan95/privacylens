@@ -384,3 +384,33 @@ h1 {
 .result-footnote { margin: 18px 0 0; font-size: .78rem; color: #5d6c63; }
 @media (max-width: 520px) { .now-later { grid-template-columns: 1fr; gap: 2px; } .now-later dd { margin-bottom: 8px; } }
 .report-item { display: block; } .report-item + .report-item { margin-top: 4px; }
+
+/* Main page: uploads only */
+.workspace.single { grid-template-columns: minmax(0, 1fr); }
+.how-button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 16px;
+  margin: 2px auto 14px; border-radius: 999px; border: 1px dashed #265941;
+  color: #265941; font-weight: 700; font-size: .92rem; text-decoration: none;
+}
+.how-button::before { content: "?"; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #265941; color: #fff; font-size: .75rem; font-weight: 900; }
+.how-button:hover { background: #f2f7f4; }
+.hero .how-button { display: flex; width: fit-content; }
+
+/* How it works page */
+.how-steps { margin-top: 8px; }
+.step-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.step-list li { border: 1px solid #dfe5df; border-radius: 8px; padding: 20px; background: #fff; }
+.step-list h3 { margin: 10px 0 6px; font-size: 1.05rem; }
+.step-list p { margin: 0; font-size: .9rem; color: #47554d; }
+.step-number { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #eaf2ed; color: #265941; font-weight: 800; }
+.demo-section { margin-top: 40px; }
+.demo-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+.demo-tab { min-height: 44px; padding: 8px 14px; border: 1px solid #c9d2cb; border-radius: 6px; background: #fff; color: #2b3a31; font: inherit; font-weight: 650; cursor: pointer; }
+.demo-tab[aria-pressed="true"] { border-color: #265941; background: #eaf2ed; }
+.demo-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; align-items: start; }
+.demo-grid .source-card { margin: 0; }
+.result-card.is-example .three-part { margin-top: 6px; }
+.demo-cta { display: flex; justify-content: center; margin: 28px 0 8px; }
+@media (max-width: 900px) {
+  .step-list, .demo-grid { grid-template-columns: 1fr; }
+}

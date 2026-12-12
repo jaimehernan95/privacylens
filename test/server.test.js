@@ -21,7 +21,13 @@ test("serves the demo, analyzer, threats map, and browser scripts", async () => 
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.match(html, /PrivacyLens Workspace &mdash; Product Demo/);
-  assert.doesNotMatch(html, /data-sample="normal"/);
+  assert.doesNotMatch(html, /data-sample=/);
+  assert.match(html, /href="how-it-works.html">How does this work\?</);
+  const how = await fetch(`${base}/how-it-works`);
+  assert.equal(how.status, 200);
+  assert.match(await how.text(), /data-sample="scam"/);
+  assert.equal((await fetch(`${base}/samples.js`)).status, 200);
+  assert.equal((await fetch(`${base}/demo.js`)).status, 200);
   assert.equal((await fetch(`${base}/analyzer.js`)).status, 200);
   assert.equal((await fetch(`${base}/ocr.js`)).status, 200);
   assert.equal((await fetch(`${base}/qr.js`)).status, 200);

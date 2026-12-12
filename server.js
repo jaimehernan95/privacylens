@@ -6,6 +6,10 @@ const { MAX_LENGTH, cleanInput, orchestrateRuleBased, reviewDraft, validateAiOut
 const files = {
   "/": ["index.html", "text/html; charset=utf-8"],
   "/index.html": ["index.html", "text/html; charset=utf-8"],
+  "/how-it-works": ["how-it-works.html", "text/html; charset=utf-8"],
+  "/how-it-works.html": ["how-it-works.html", "text/html; charset=utf-8"],
+  "/samples.js": ["samples.js", "text/javascript; charset=utf-8"],
+  "/demo.js": ["demo.js", "text/javascript; charset=utf-8"],
   "/threats": ["threats.html", "text/html; charset=utf-8"],
   "/threats.html": ["threats.html", "text/html; charset=utf-8"],
   "/slides": ["slides.html", "text/html; charset=utf-8"],

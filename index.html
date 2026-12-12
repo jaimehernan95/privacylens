@@ -26,6 +26,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3h-1M14 20h6v1"/></svg>
           <span>QR</span>
         </button>
+        <a class="nav-link" href="how-it-works.html">How it works</a>
         <a class="live-threat-btn" href="threats.html"><span class="pulse-red" aria-hidden="true"></span>Live threats</a>
       </nav>
     </div>
@@ -63,6 +64,7 @@
           Scan
         </button>
       </div>
+      <a class="how-button" id="how-it-works" href="how-it-works.html">How does this work?</a>
       <div class="notice"><strong>Fictional examples only.</strong> Do not upload or scan real personal information. Not legal advice.</div>
     </section>
 
@@ -73,18 +75,7 @@
           <div class="frame-title">PrivacyLens Workspace &mdash; Product Demo</div>
           <div class="frame-meta">Team 07</div>
         </div>
-        <div class="workspace">
-          <aside class="examples" id="examples" aria-label="Examples">
-            <div class="rail-heading">
-              <h2>Examples</h2>
-              <p><span id="data-status" role="status">Using local examples.</span></p>
-            </div>
-            <div class="sample-buttons" role="group" aria-label="Examples">
-              <button type="button" class="sample-button" data-sample="scam" aria-pressed="false" aria-controls="results"><span><strong>Suspicious message</strong><small>A message asking for information</small></span><span class="sample-arrow" aria-hidden="true">&nearr;</span></button>
-              <button type="button" class="sample-button" data-sample="notice" aria-pressed="false" aria-controls="results"><span><strong>Privacy notice</strong><small>An online store sign-up</small></span><span class="sample-arrow" aria-hidden="true">&nearr;</span></button>
-              <button type="button" class="sample-button" data-sample="breach" aria-pressed="false" aria-controls="results"><span><strong>Breach notice</strong><small>A notice about exposed data</small></span><span class="sample-arrow" aria-hidden="true">&nearr;</span></button>
-            </div>
-          </aside>
+        <div class="workspace single">
 
           <div class="results-pane">
             <div class="scanner-panel" id="qr-scanner" hidden>
@@ -108,15 +99,14 @@
 
             <div class="empty-state" id="empty-state">
               <p class="empty-kicker">READY TO CHECK</p>
-              <h3>Upload a fictional file, scan a code, or choose an example</h3>
-              <p id="action-status" role="status">Your reviewed result will appear here as soon as you upload a fictional file or image, scan with the camera, or select one of the three examples.</p>
+              <h3>Upload a fictional file or scan with your camera</h3>
+              <p id="action-status" role="status">Your reviewed result will appear here as soon as you upload a fictional file or image, or scan with the camera.</p>
             </div>
 
             <div class="results" id="results" hidden>
               <div class="result-card" id="result-card" aria-live="polite" aria-atomic="true">
                 <div class="result-top">
                   <span class="risk-flag" id="risk-flag"><span class="risk-icon" id="risk-icon" aria-hidden="true"></span><span id="risk-label"></span></span>
-                  <span class="demo-label" id="example-label" hidden>EXAMPLE &middot; WHAT TO EXPECT</span>
                 </div>
                 <h3 id="result-title"></h3>
 
@@ -143,12 +133,11 @@
 
                 <p class="result-footnote" id="result-footnote"></p>
               </div>
-              <a class="change-example" href="#examples">Choose another example</a>
               <div class="source-card">
-                <div class="card-label"><span id="source-label">SOURCE TEXT &mdash; SAMPLE</span> <span id="source-index"></span></div>
+                <div class="card-label"><span id="source-label">UPLOADED TEXT</span> <span id="source-index"></span></div>
                 <h3 id="source-title"></h3>
                 <p id="source-text"></p>
-                <p class="source-note" id="source-note">Sample, not a real document.</p>
+                <p class="source-note" id="source-note">Checked on demand; not stored on our server.</p>
               </div>
             </div>
           </div>
