@@ -26,6 +26,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3h-1M14 20h6v1"/></svg>
           <span>QR</span>
         </button>
+        <a class="nav-icon-btn" href="how-it-works.html">How it works</a>
         <a class="live-threat-btn" href="threats.html"><span class="pulse-red" aria-hidden="true"></span>Live threats</a>
       </nav>
     </div>
@@ -63,6 +64,7 @@
           Scan
         </button>
       </div>
+      <a class="how-button" id="how-it-works" href="how-it-works.html">How does this work?</a>
       <div class="notice"><strong>Fictional examples only.</strong> Do not upload or scan real personal information. Not legal advice.</div>
     </section>
 
@@ -73,18 +75,7 @@
           <div class="frame-title">PrivacyLens Workspace &mdash; Product Demo</div>
           <div class="frame-meta">Team 07</div>
         </div>
-        <div class="workspace">
-          <aside class="examples" id="examples" aria-label="Examples">
-            <div class="rail-heading">
-              <h2>Examples</h2>
-              <p><span id="data-status" role="status">Using local examples.</span></p>
-            </div>
-            <div class="sample-buttons" role="group" aria-label="Examples">
-              <button type="button" class="sample-button" data-sample="scam" aria-pressed="false" aria-controls="results"><span><strong>Suspicious message</strong><small>A message asking for information</small></span><span class="sample-arrow" aria-hidden="true">&nearr;</span></button>
-              <button type="button" class="sample-button" data-sample="notice" aria-pressed="false" aria-controls="results"><span><strong>Privacy notice</strong><small>An online store sign-up</small></span><span class="sample-arrow" aria-hidden="true">&nearr;</span></button>
-              <button type="button" class="sample-button" data-sample="breach" aria-pressed="false" aria-controls="results"><span><strong>Breach notice</strong><small>A notice about exposed data</small></span><span class="sample-arrow" aria-hidden="true">&nearr;</span></button>
-            </div>
-          </aside>
+        <div class="workspace single">
 
           <div class="results-pane">
             <div class="scanner-panel" id="qr-scanner" hidden>
@@ -108,67 +99,45 @@
 
             <div class="empty-state" id="empty-state">
               <p class="empty-kicker">READY TO CHECK</p>
-              <h3>Upload a fictional file, scan a code, or choose an example</h3>
-              <p id="action-status" role="status">Your reviewed result will appear here as soon as you upload a fictional file or image, scan with the camera, or select one of the three examples.</p>
+              <h3>Upload a fictional file or scan with your camera</h3>
+              <p id="action-status" role="status">Your reviewed result will appear here as soon as you upload a fictional file or image, or scan with the camera.</p>
             </div>
 
             <div class="results" id="results" hidden>
               <div class="result-card" id="result-card" aria-live="polite" aria-atomic="true">
                 <div class="result-top">
-                  <div class="pill-group">
-                    <span class="risk-pill" id="risk-pill"></span>
-                    <span class="badge" id="result-type"></span>
-                  </div>
-                  <span class="demo-label"><span class="dot"></span> <span id="result-mode">PREPARED DEMO</span></span>
+                  <span class="risk-flag" id="risk-flag"><span class="risk-icon" id="risk-icon" aria-hidden="true"></span><span id="risk-label"></span></span>
                 </div>
-
-                <div class="agent-review" id="agent-review" aria-label="MCP Agent Orchestrator and Reviewer status">
-                  <div class="review-line">
-                    <span class="review-pipeline" id="review-pipeline">Orchestrator &rarr; Reviewer</span>
-                    <span class="review-approval" id="review-approval">Approved</span>
-                    <span class="review-confidence" id="review-confidence">Confidence: High</span>
-                  </div>
-                  <p class="review-checks" id="review-checks"></p>
-                </div>
-
                 <h3 id="result-title"></h3>
-                <p class="summary" id="result-summary"></p>
 
-                <div class="divider"></div>
-                <div class="four-part">
-                  <div class="part-block">
-                    <h4>1. What you uploaded</h4>
-                    <p id="part-uploaded"></p>
-                  </div>
-                  <div class="part-block">
-                    <h4 id="asking-heading">2. What it&rsquo;s asking</h4>
-                    <p id="part-asking"></p>
-                    <q class="asking-quote" id="part-asking-quote" hidden></q>
-                  </div>
-                  <div class="part-block">
-                    <h4>Quoted evidence</h4>
-                    <ul class="findings" id="findings"></ul>
-                    <p class="noticing" id="noticing"></p>
-                  </div>
-                  <div class="part-block">
-                    <h4>3. Do now</h4>
-                    <ol class="action-list" id="do-now"></ol>
-                  </div>
-                  <div class="part-block">
-                    <h4>4. Keep an eye on</h4>
-                    <ol class="action-list" id="keep-eye-on"></ol>
-                  </div>
+                <div class="three-part">
+                  <section class="part-block">
+                    <h4>What is it?</h4>
+                    <p id="part-what"></p>
+                    <q class="asking-quote" id="part-quote"></q>
+                    <p class="unverified" id="part-quote-missing" hidden>Couldn&rsquo;t verify a quote from your upload.</p>
+                  </section>
+                  <section class="part-block">
+                    <h4>What&rsquo;s suspicious?</h4>
+                    <p id="part-suspicious"></p>
+                  </section>
+                  <section class="part-block">
+                    <h4>What should you do?</h4>
+                    <dl class="now-later">
+                      <dt>Now</dt><dd id="part-now"></dd>
+                      <dt>Later, keep an eye on</dt><dd id="part-later"></dd>
+                    </dl>
+                    <p class="report-line" id="part-report" hidden></p>
+                  </section>
                 </div>
 
-                <div class="green-disclaimer" id="green-disclaimer" hidden></div>
-                <p class="result-footnote" id="result-footnote">Not legal advice &middot; Check the quotes yourself &middot; Nothing you upload is stored on our server.</p>
+                <p class="result-footnote" id="result-footnote"></p>
               </div>
-              <a class="change-example" href="#examples">Choose another example</a>
               <div class="source-card">
-                <div class="card-label"><span id="source-label">SOURCE TEXT &mdash; SAMPLE</span> <span id="source-index"></span></div>
+                <div class="card-label"><span id="source-label">UPLOADED TEXT</span> <span id="source-index"></span></div>
                 <h3 id="source-title"></h3>
                 <p id="source-text"></p>
-                <p class="source-note" id="source-note">Sample, not a real document.</p>
+                <p class="source-note" id="source-note">Checked on demand; not stored on our server.</p>
               </div>
             </div>
           </div>
@@ -177,17 +146,16 @@
     </section>
 
     <section class="qr-section wrap" id="qr-share" aria-labelledby="qr-heading">
-      <div class="section-heading"><div><h2 id="qr-heading">Share with a friend</h2><p>Help a friend explore privacy in plain language.</p></div></div>
+      <div class="section-heading"><div><h2 id="qr-heading">Share with a friend</h2></div></div>
       <div class="qr-card share-single">
         <div class="share-copy">
-          <h3>Help a friend explore privacy</h3>
+          <h3>Found this helpful? Help protect a friend or family member by sharing this page</h3>
           <p>Share the page link using your device's share menu, or ask a friend to scan the QR code. Only the page address is shared&mdash;never a file or analysis result.</p>
           <div class="share-actions">
             <button type="button" class="action-button" id="share-page">Share this page</button>
             <button type="button" class="secondary-button" id="copy-page">Copy link</button>
           </div>
           <p id="share-status" class="qr-status" role="status">Preparing the QR code&hellip;</p>
-          <p class="qr-hint">On a phone, your share menu may include TikTok or other apps. A workplace VPN or firewall may block access.</p>
         </div>
         <div id="share-code" class="share-code" hidden></div>
       </div>
