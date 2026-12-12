@@ -20,12 +20,16 @@ body { margin: 0; background: #050810; color: #e6edf7; }
   overflow: hidden;
   background: radial-gradient(circle at 50% 52%, #0c172b 0%, #050810 68%, #020409 100%);
 }
-#globe-canvas {
+#earth-gl, #globe-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+}
+#earth-gl { pointer-events: none; z-index: 0; }
+#globe-canvas {
+  z-index: 1;
   cursor: grab;
   touch-action: none;
 }
@@ -308,7 +312,7 @@ body { margin: 0; background: #050810; color: #e6edf7; }
   .hud-metrics { gap: 12px; }
   .story-grid, .breakdown-grid { grid-template-columns: 1fr; }
 }
-@media (max-width: 640px) {
+@media (max-width: 480px) {
   .wrap { width: min(100% - 32px, 560px); }
   .hud-metrics { grid-template-columns: 1fr; gap: 10px; }
   .metric-col { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-bottom: 8px; }

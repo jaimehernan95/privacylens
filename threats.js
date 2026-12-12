@@ -44,45 +44,25 @@ const COUNTRY_COORDS = {
   NZ: { name: "New Zealand", lat: -40.9, lon: 174.89 }
 };
 
-// Higher-detail stylized continents [lon, lat] for crisp night-Earth rendering
 const LANDMASSES = [
-  // North America
   [[-166,65],[-156,71],[-136,69],[-110,69],[-94,63],[-82,63],[-77,53],[-64,60],[-55,52],[-60,46],[-67,44],[-70,41],[-75,35],[-80,25],[-82,28],[-89,29],[-97,26],[-96,19],[-88,21],[-83,10],[-78,8],[-85,11],[-93,15],[-105,20],[-110,24],[-117,32],[-122,37],[-124,43],[-125,49],[-135,58],[-148,60],[-161,59]],
-  // Greenland
   [[-45,60],[-32,68],[-18,76],[-25,82],[-52,82],[-62,76],[-54,67]],
-  // South America
   [[-78,9],[-70,12],[-61,10],[-51,2],[-43,-2],[-35,-6],[-38,-14],[-41,-22],[-48,-27],[-54,-34],[-62,-39],[-66,-48],[-68,-55],[-74,-50],[-73,-38],[-70,-18],[-77,-11],[-81,-4],[-79,3]],
-  // Europe
   [[-9,37],[-9,43],[-2,43],[0,49],[5,53],[9,54],[12,56],[16,58],[20,60],[28,60],[30,68],[20,70],[10,64],[5,60],[8,57],[14,54],[22,55],[32,52],[40,47],[38,44],[29,41],[24,38],[19,40],[16,44],[12,44],[16,38],[12,42],[6,43],[2,41],[-4,36]],
-  // UK & Ireland
-  [[-6,50],[-1,51],[1,53],[-2,56],[-5,58],[-6,54]],
-  [[-10,51],[-6,52],[-6,55],[-10,54]],
-  // Africa
   [[-17,15],[-13,27],[-6,35],[3,37],[11,37],[12,33],[20,32],[32,31],[35,24],[41,15],[43,11],[51,12],[49,4],[41,-3],[40,-12],[35,-24],[28,-33],[19,-35],[15,-27],[12,-17],[9,-3],[8,4],[2,6],[-8,5],[-14,10]],
-  // Madagascar
-  [[44,-25],[47,-25],[50,-14],[47,-13],[44,-20]],
-  // Asia & Middle East
   [[27,41],[36,37],[35,31],[43,13],[53,16],[59,22],[52,25],[48,30],[57,26],[66,25],[72,22],[77,8],[81,13],[88,22],[92,20],[98,16],[101,6],[104,1],[103,8],[109,12],[107,21],[114,22],[121,25],[122,31],[120,37],[124,40],[129,35],[130,42],[138,46],[142,54],[152,60],[164,61],[174,66],[160,70],[135,73],[105,76],[82,73],[64,69],[52,66],[42,60],[40,47]],
-  // Japan
-  [[130,31],[136,34],[141,38],[145,44],[141,43],[137,37],[131,34]],
-  // Indonesia & Philippines
-  [[96,5],[105,-6],[115,-8],[124,-8],[118,-1],[106,-1]],
-  [[120,18],[125,12],[126,6],[122,7],[120,13]],
-  // Australia & New Zealand
-  [[114,-22],[122,-17],[131,-12],[137,-15],[142,-11],[147,-19],[153,-27],[150,-37],[141,-38],[135,-34],[126,-32],[115,-34],[113,-27]],
-  [[167,-46],[174,-41],[178,-37],[173,-35],[170,-42]]
+  [[114,-22],[122,-17],[131,-12],[137,-15],[142,-11],[147,-19],[153,-27],[150,-37],[141,-38],[135,-34],[126,-32],[115,-34],[113,-27]]
 ];
 
-// Subtle city-light hubs [lon, lat] for realistic night-Earth look
-const CITY_LIGHTS = [
-  [-79.4,43.7],[-74,40.7],[-87.6,41.8],[-122.4,37.8],[-118.2,34.1],[-95.4,29.8],[-123.1,49.3],[-73.6,45.5],
-  [-99.1,19.4],[-46.6,-23.5],[-43.2,-22.9],[-58.4,-34.6],[-74.1,4.7],[-70.6,-33.4],
-  [-0.1,51.5],[2.3,48.9],[13.4,52.5],[4.9,52.4],[8.5,47.4],[12.5,41.9],[-3.7,40.4],[18.1,59.3],[21.0,52.2],[28.9,41.0],
-  [31.2,30.0],[3.4,6.5],[28.0,-26.2],[55.3,25.2],[46.7,24.7],
-  [72.8,19.1],[77.2,28.6],[88.4,22.6],[116.4,39.9],[121.5,31.2],[114.2,22.3],[139.7,35.7],[127.0,37.6],[121.5,25.0],
-  [100.5,13.7],[103.8,1.3],[106.8,-6.2],[121.0,14.6],[151.2,-33.9],[145.0,-37.8],[174.8,-36.8]
-];
+// Orbital security-telemetry ring nodes (visual representation of global encrypted relay traffic)
+const ORBIT_NODES = Array.from({ length: 42 }, (_, i) => ({
+  inclination: ((i * 37) % 130) - 65,
+  phase: (i / 42) * Math.PI * 2,
+  speed: 0.002 + (i % 5) * 0.0005,
+  altitude: 1.07 + (i % 4) * 0.03
+}));
 
+const glCanvas = document.getElementById("earth-gl");
 const canvas = document.getElementById("globe-canvas");
 const ctx = canvas.getContext("2d");
 const feedStatus = document.getElementById("feed-status");
@@ -111,15 +91,15 @@ let activeMarkers = [];
 let selectedCode = null;
 let pulsePhase = 0;
 let arcProgress = 0;
+let orbitTick = 0;
 
-const layers = { incidents: true, arcs: true, cities: true };
+const layers = { incidents: true, arcs: true, orbits: true };
 
-// Deterministic deep-space starfield
-const STARS = Array.from({ length: 150 }, (_, i) => ({
+const STARS = Array.from({ length: 180 }, (_, i) => ({
   x: ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1,
   y: ((Math.sin(i * 78.233) * 19341.123) % 1 + 1) % 1,
-  r: (i % 5 === 0) ? 1.5 : 0.9,
-  a: 0.25 + ((i * 17) % 60) / 100
+  r: (i % 6 === 0) ? 1.5 : 0.85,
+  a: 0.22 + ((i * 19) % 65) / 100
 }));
 
 if (!autoSpin) {
@@ -127,12 +107,168 @@ if (!autoSpin) {
   toggleSpinBtn.textContent = "Resume spin";
 }
 
+// --- Zero-dependency WebGL photorealistic NASA Earth renderer ---
+let glState = null;
+
+function initWebGLEarth() {
+  const gl = glCanvas.getContext("webgl", { alpha: true, antialias: true });
+  if (!gl) return null;
+
+  const vsSrc = `
+    attribute vec2 aPos;
+    varying vec2 vUv;
+    void main() {
+      vUv = aPos * 0.5 + 0.5;
+      gl_Position = vec4(aPos, 0.0, 1.0);
+    }
+  `;
+
+  const fsSrc = `
+    precision highp float;
+    varying vec2 vUv;
+    uniform vec2 uRes;
+    uniform vec2 uCenter;
+    uniform float uRadius;
+    uniform float uRotLon;
+    uniform float uRotLat;
+    uniform sampler2D uDayTex;
+    uniform sampler2D uNightTex;
+    uniform float uHasTex;
+
+    const float PI = 3.14159265359;
+
+    void main() {
+      vec2 px = vec2(vUv.x * uRes.x, (1.0 - vUv.y) * uRes.y);
+      vec2 p = (px - uCenter) / uRadius;
+      float d2 = dot(p, p);
+
+      // Outer luminous Vantage-style blue atmospheric halo
+      if (d2 > 1.0) {
+        float dist = sqrt(d2) - 1.0;
+        float glow = exp(-dist * 7.8) * 0.52;
+        vec3 haloCol = vec3(0.42, 0.64, 0.96);
+        gl_FragColor = vec4(haloCol * glow, glow);
+        return;
+      }
+
+      float z = sqrt(max(0.0, 1.0 - d2));
+      // Inverse orthographic projection matching exact 2D marker projection
+      float phi0 = radians(uRotLat);
+      float sinP0 = sin(phi0);
+      float cosP0 = cos(phi0);
+
+      float x = p.x;
+      float y = -p.y;
+      float sinPhi = clamp(y * cosP0 + z * sinP0, -1.0, 1.0);
+      float phi = asin(sinPhi);
+      float lam = atan(x, z * cosP0 - y * sinP0);
+      float lonDeg = mod(degrees(lam) + uRotLon + 540.0, 360.0) - 180.0;
+      float latDeg = degrees(phi);
+
+      vec2 texUv = vec2((lonDeg + 180.0) / 360.0, (90.0 - latDeg) / 180.0);
+
+      vec3 col = vec3(0.05, 0.11, 0.21);
+      if (uHasTex > 0.5) {
+        vec3 dayCol = texture2D(uDayTex, texUv).rgb;
+        vec3 nightCol = texture2D(uNightTex, texUv).rgb;
+
+        // Moody twilight blue-slate continents + deep ocean contrast like Vantage
+        float luma = dot(dayCol, vec3(0.299, 0.587, 0.114));
+        float landMask = smoothstep(0.08, 0.36, luma);
+        vec3 oceanCol = vec3(0.03, 0.08, 0.16);
+        vec3 landCol = mix(vec3(0.18, 0.32, 0.44), dayCol * vec3(0.75, 0.92, 1.08), 0.55);
+        vec3 twilight = mix(oceanCol, landCol, landMask);
+
+        // Directional soft light from top-left + warm golden city lights
+        vec3 normal = normalize(vec3(x, y, z));
+        float light = 0.55 + 0.6 * max(0.0, dot(normal, normalize(vec3(-0.35, 0.35, 0.85))));
+        col = twilight * light;
+        col += pow(nightCol, vec3(0.85)) * vec3(1.4, 1.05, 0.45) * 1.15;
+      }
+
+      // Fresnel atmospheric rim glow
+      float fresnel = pow(1.0 - z, 3.0);
+      col += vec3(0.45, 0.69, 1.0) * fresnel * 0.72;
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+
+  function compile(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return null;
+    return s;
+  }
+
+  const vs = compile(gl.VERTEX_SHADER, vsSrc);
+  const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+  if (!vs || !fs) return null;
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+
+  function loadTex(unit, src, cb) {
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([14, 28, 52, 255]));
+    const img = new Image();
+    img.onload = () => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      cb();
+    };
+    img.src = src;
+    return tex;
+  }
+
+  const state = {
+    gl, prog, readyCount: 0,
+    uRes: gl.getUniformLocation(prog, "uRes"),
+    uCenter: gl.getUniformLocation(prog, "uCenter"),
+    uRadius: gl.getUniformLocation(prog, "uRadius"),
+    uRotLon: gl.getUniformLocation(prog, "uRotLon"),
+    uRotLat: gl.getUniformLocation(prog, "uRotLat"),
+    uDayTex: gl.getUniformLocation(prog, "uDayTex"),
+    uNightTex: gl.getUniformLocation(prog, "uNightTex"),
+    uHasTex: gl.getUniformLocation(prog, "uHasTex"),
+    aPos: gl.getAttribLocation(prog, "aPos")
+  };
+
+  loadTex(0, "assets/earth-blue-marble.jpg", () => { state.readyCount += 1; });
+  loadTex(1, "assets/earth-night.jpg", () => { state.readyCount += 1; });
+  return state;
+}
+
+glState = initWebGLEarth();
+
 function resizeCanvas() {
   const rect = canvas.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.max(320, Math.round(rect.width * dpr));
-  canvas.height = Math.max(320, Math.round(rect.height * dpr));
+  const pw = Math.max(320, Math.round(rect.width * dpr));
+  const ph = Math.max(320, Math.round(rect.height * dpr));
+  canvas.width = pw;
+  canvas.height = ph;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (glState) {
+    glCanvas.width = pw;
+    glCanvas.height = ph;
+    glState.gl.viewport(0, 0, pw, ph);
+  }
 }
 resizeCanvas();
 window.addEventListener("resize", resizeCanvas);
@@ -165,103 +301,91 @@ function drawGlobe() {
 
   ctx.clearRect(0, 0, w, h);
 
-  // Starfield
+  // Deep space stars
   for (const s of STARS) {
+    const sx = s.x * w;
+    const sy = s.y * h;
+    if (Math.hypot(sx - cx, sy - cy) < r * 1.03) continue;
     ctx.fillStyle = `rgba(226, 232, 240, ${s.a})`;
     ctx.beginPath();
-    ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+    ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Vantage-style luminous blue atmospheric halo
-  const halo = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.22);
-  halo.addColorStop(0, "rgba(147, 197, 253, 0.34)");
-  halo.addColorStop(0.45, "rgba(96, 165, 250, 0.14)");
-  halo.addColorStop(1, "rgba(5, 8, 16, 0)");
-  ctx.fillStyle = halo;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 1.22, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Deep-ocean Earth sphere
-  const ocean = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.1, cx, cy, r);
-  ocean.addColorStop(0, "#173252");
-  ocean.addColorStop(0.65, "#0c1c33");
-  ocean.addColorStop(1, "#060e1c");
-  ctx.fillStyle = ocean;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Clip sphere contents
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.clip();
-
-  // Subtle lat/lon graticule
-  ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
-  ctx.lineWidth = 1;
-  for (let lat = -60; lat <= 60; lat += 30) {
+  // Render photorealistic NASA Earth via WebGL when textures are ready
+  if (glState && glState.readyCount >= 2) {
+    const { gl, prog } = glState;
+    const dpr = glCanvas.width / w;
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(prog);
+    gl.enableVertexAttribArray(glState.aPos);
+    gl.vertexAttribPointer(glState.aPos, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform2f(glState.uRes, glCanvas.width, glCanvas.height);
+    gl.uniform2f(glState.uCenter, cx * dpr, cy * dpr);
+    gl.uniform1f(glState.uRadius, r * dpr);
+    gl.uniform1f(glState.uRotLon, rotLon);
+    gl.uniform1f(glState.uRotLat, rotLat);
+    gl.uniform1i(glState.uDayTex, 0);
+    gl.uniform1i(glState.uNightTex, 1);
+    gl.uniform1f(glState.uHasTex, 1.0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  } else {
+    // 2D fallback sphere while textures load or if WebGL unavailable
+    const halo = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.22);
+    halo.addColorStop(0, "rgba(147, 197, 253, 0.34)");
+    halo.addColorStop(1, "rgba(5, 8, 16, 0)");
+    ctx.fillStyle = halo;
     ctx.beginPath();
-    let started = false;
-    for (let lon = -180; lon <= 180; lon += 6) {
-      const p = project(lon, lat, cx, cy, r);
-      if (p.visible) {
-        if (!started) { ctx.moveTo(p.x, p.y); started = true; }
-        else ctx.lineTo(p.x, p.y);
-      } else started = false;
-    }
-    ctx.stroke();
-  }
-  for (let lon = -180; lon < 180; lon += 30) {
-    ctx.beginPath();
-    let started = false;
-    for (let lat = -84; lat <= 84; lat += 6) {
-      const p = project(lon, lat, cx, cy, r);
-      if (p.visible) {
-        if (!started) { ctx.moveTo(p.x, p.y); started = true; }
-        else ctx.lineTo(p.x, p.y);
-      } else started = false;
-    }
-    ctx.stroke();
-  }
+    ctx.arc(cx, cy, r * 1.22, 0, Math.PI * 2);
+    ctx.fill();
 
-  // Night-Earth continents
-  ctx.fillStyle = "#294866";
-  ctx.strokeStyle = "rgba(147, 197, 253, 0.32)";
-  ctx.lineWidth = 1;
-  for (const poly of LANDMASSES) {
-    const pts = poly.map(([lon, lat]) => project(lon, lat, cx, cy, r));
-    if (!pts.some(p => p.visible)) continue;
+    const ocean = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.1, cx, cy, r);
+    ocean.addColorStop(0, "#173252");
+    ocean.addColorStop(1, "#060e1c");
+    ctx.fillStyle = ocean;
     ctx.beginPath();
-    let open = false;
-    for (const p of pts) {
-      if (p.depth > -0.18) {
-        if (!open) { ctx.moveTo(p.x, p.y); open = true; }
-        else ctx.lineTo(p.x, p.y);
-      }
-    }
-    if (open) {
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-  }
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
 
-  // City-light pinpoints (toggleable layer)
-  if (layers.cities) {
-    for (const [lon, lat] of CITY_LIGHTS) {
-      const p = project(lon, lat, cx, cy, r);
-      if (!p.visible) continue;
-      ctx.fillStyle = "rgba(253, 224, 71, 0.45)";
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = "#294866";
+    ctx.strokeStyle = "rgba(147, 197, 253, 0.32)";
+    for (const poly of LANDMASSES) {
+      const pts = poly.map(([lon, lat]) => project(lon, lat, cx, cy, r));
+      if (!pts.some(p => p.visible)) continue;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+      let open = false;
+      for (const p of pts) {
+        if (p.depth > -0.18) {
+          if (!open) { ctx.moveTo(p.x, p.y); open = true; }
+          else ctx.lineTo(p.x, p.y);
+        }
+      }
+      if (open) { ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+
+  // Orbiting blue/violet telemetry nodes (like Vantage orbital rings)
+  if (layers.orbits) {
+    for (const node of ORBIT_NODES) {
+      const angle = node.phase + orbitTick * node.speed;
+      const lon = ((angle * 180) / Math.PI) % 360 - 180;
+      const lat = Math.sin(angle) * node.inclination;
+      const p = project(lon, lat, cx, cy, r * node.altitude);
+      if (!p.visible) continue;
+      ctx.fillStyle = "rgba(147, 197, 253, 0.78)";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 1.9, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
-  // Animated amber telemetry arcs between active hotspots
+  // Animated amber/gold telemetry arcs between active hotspots
   if (layers.arcs && activeMarkers.length > 1) {
     const hub = activeMarkers[0];
     const pHub = project(hub.lon, hub.lat, cx, cy, r);
@@ -270,16 +394,15 @@ function drawGlobe() {
       const p = project(m.lon, m.lat, cx, cy, r);
       if (!p.visible && !pHub.visible) continue;
       const mx = (p.x + pHub.x) / 2;
-      const my = (p.y + pHub.y) / 2 - Math.min(70, Math.hypot(p.x - pHub.x, p.y - pHub.y) * 0.25);
+      const my = (p.y + pHub.y) / 2 - Math.min(75, Math.hypot(p.x - pHub.x, p.y - pHub.y) * 0.25);
 
-      ctx.strokeStyle = "rgba(250, 204, 21, 0.28)";
-      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.34)";
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
       ctx.quadraticCurveTo(mx, my, pHub.x, pHub.y);
       ctx.stroke();
 
-      // Traveling signal spark along the arc
       if (!reduceMotion) {
         const t = (arcProgress + i * 0.13) % 1;
         const inv = 1 - t;
@@ -287,27 +410,11 @@ function drawGlobe() {
         const sy = inv * inv * p.y + 2 * inv * t * my + t * t * pHub.y;
         ctx.fillStyle = "#fde047";
         ctx.beginPath();
-        ctx.arc(sx, sy, 2.3, 0, Math.PI * 2);
+        ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
   }
-
-  // Inner atmospheric rim glow
-  const rim = ctx.createRadialGradient(cx, cy, r * 0.84, cx, cy, r);
-  rim.addColorStop(0, "rgba(147, 197, 253, 0)");
-  rim.addColorStop(1, "rgba(147, 197, 253, 0.35)");
-  ctx.fillStyle = rim;
-  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-
-  ctx.restore();
-
-  // Crisp bright horizon edge
-  ctx.strokeStyle = "rgba(191, 219, 254, 0.45)";
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.stroke();
 
   // Pulsing live incident markers
   const pulse = reduceMotion ? 0.5 : (Math.sin(pulsePhase) + 1) / 2;
@@ -325,8 +432,8 @@ function drawGlobe() {
 
       ctx.beginPath();
       ctx.arc(p.x, p.y, baseR + 4 + pulse * 8, 0, Math.PI * 2);
-      ctx.strokeStyle = isSel ? "rgba(250, 204, 21, 0.6)" : "rgba(248, 113, 113, 0.55)";
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = isSel ? "rgba(250, 204, 21, 0.72)" : "rgba(248, 113, 113, 0.65)";
+      ctx.lineWidth = 1.5;
       ctx.stroke();
 
       ctx.beginPath();
@@ -380,6 +487,7 @@ function animate() {
   }
   pulsePhase += 0.06;
   arcProgress = (arcProgress + 0.008) % 1;
+  if (!reduceMotion) orbitTick += 1;
   drawGlobe();
   requestAnimationFrame(animate);
 }
@@ -401,7 +509,6 @@ function selectCountry(marker, scrollUp = false) {
   if (scrollUp) window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
 }
 
-// Mouse & finger touch drag + two-finger pinch zoom
 canvas.addEventListener("pointerdown", e => {
   activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   canvas.setPointerCapture(e.pointerId);
@@ -498,7 +605,7 @@ function wireToggle(id, key) {
 }
 wireToggle("toggle-incidents", "incidents");
 wireToggle("toggle-arcs", "arcs");
-wireToggle("toggle-cities", "cities");
+wireToggle("toggle-cities", "orbits");
 
 toggleSpinBtn.addEventListener("click", () => {
   autoSpin = !autoSpin;
@@ -519,16 +626,13 @@ async function loadThreats() {
   feedStatus.classList.remove("is-offline");
   feedStatus.innerHTML = '<span class="pulse-red" aria-hidden="true"></span> Loading live feeds…';
 
-  if (!["https:", "http:"].includes(location.protocol)) {
-    feedStatus.classList.add("is-offline");
-    feedStatus.innerHTML = '<span class="pulse-red" aria-hidden="true"></span> Run via server (npm start or Render) for live feeds';
-    countryList.innerHTML = '<li class="muted-item">Open the live Render URL or run <code>npm start</code> to load real public threat feeds.</li>';
-    cveList.innerHTML = '<li class="muted-item">Live CISA KEV entries load when served over HTTP/HTTPS.</li>';
-    return;
-  }
+  // Use same-origin /api/threats on HTTP/HTTPS, or Render's CORS-enabled live API when previewing locally
+  const endpoint = ["https:", "http:"].includes(location.protocol)
+    ? "/api/threats"
+    : "https://privacylens-8vbz.onrender.com/api/threats";
 
   try {
-    const res = await fetch("/api/threats", { signal: AbortSignal.timeout(12000) });
+    const res = await fetch(endpoint, { signal: AbortSignal.timeout(15000) });
     if (!res.ok) throw new Error("Feed unavailable");
     const data = await res.json();
 
@@ -604,8 +708,8 @@ async function loadThreats() {
     }
   } catch (error) {
     feedStatus.classList.add("is-offline");
-    feedStatus.innerHTML = '<span class="pulse-red" aria-hidden="true"></span> Live feeds unreachable — try Refresh';
-    countryList.innerHTML = '<li class="muted-item">Could not reach live public feeds right now.</li>';
+    feedStatus.innerHTML = '<span class="pulse-red" aria-hidden="true"></span> Live feeds loading/offline — open https://privacylens-8vbz.onrender.com/threats.html';
+    countryList.innerHTML = '<li class="muted-item">Could not reach live public feeds right now. Click Refresh or open the live Render URL.</li>';
     cveList.innerHTML = '<li class="muted-item">Could not load CISA KEV entries right now.</li>';
   }
 }

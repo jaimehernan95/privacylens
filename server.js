@@ -21,7 +21,9 @@ const files = {
   "/vendor/tesseract/worker.min.js": ["vendor/tesseract/worker.min.js", "text/javascript; charset=utf-8"],
   "/vendor/tesseract/tesseract-core-lstm.wasm.js": ["vendor/tesseract/tesseract-core-lstm.wasm.js", "text/javascript; charset=utf-8"],
   "/vendor/tesseract/tesseract-core-lstm.wasm": ["vendor/tesseract/tesseract-core-lstm.wasm", "application/wasm"],
-  "/vendor/tesseract/eng.traineddata.gz": ["vendor/tesseract/eng.traineddata.gz", "application/octet-stream"]
+  "/vendor/tesseract/eng.traineddata.gz": ["vendor/tesseract/eng.traineddata.gz", "application/octet-stream"],
+  "/assets/earth-night.jpg": ["assets/earth-night.jpg", "image/jpeg"],
+  "/assets/earth-blue-marble.jpg": ["assets/earth-blue-marble.jpg", "image/jpeg"]
 };
 
 const SYSTEM_PROMPT = [
@@ -34,13 +36,14 @@ const SYSTEM_PROMPT = [
 
 let threatCache = { expiresAt: 0, payload: null };
 
-function respond(res, status, body, contentType = "application/json; charset=utf-8") {
+function respond(res, status, body, contentType = "application/json; charset=utf-8", extraHeaders = {}) {
   res.writeHead(status, {
     "Content-Type": contentType,
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
-    "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
-    "Cache-Control": "no-store"
+    "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://privacylens-8vbz.onrender.com blob: data:; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    "Cache-Control": "no-store",
+    ...extraHeaders
   });
   res.end(body);
 }
@@ -80,8 +83,9 @@ async function fetchJson(url, timeoutMs = 7000) {
 }
 
 async function threatsRoute(res) {
+  const cors = { "Access-Control-Allow-Origin": "*" };
   if (threatCache.payload && Date.now() < threatCache.expiresAt) {
-    return respond(res, 200, JSON.stringify(threatCache.payload));
+    return respond(res, 200, JSON.stringify(threatCache.payload), "application/json; charset=utf-8", cors);
   }
 
   const [ransomRes, infoconRes, topIpsRes, cisaRes] = await Promise.allSettled([
@@ -153,7 +157,7 @@ async function threatsRoute(res) {
   }
 
   if (sources.length === 0) {
-    return respond(res, 503, JSON.stringify({ error: "Live public threat feeds could not be reached right now." }));
+    return respond(res, 503, JSON.stringify({ error: "Live public threat feeds could not be reached right now." }), "application/json; charset=utf-8", cors);
   }
 
   const payload = {
@@ -169,7 +173,7 @@ async function threatsRoute(res) {
   };
 
   threatCache = { expiresAt: Date.now() + 5 * 60 * 1000, payload };
-  return respond(res, 200, JSON.stringify(payload));
+  return respond(res, 200, JSON.stringify(payload), "application/json; charset=utf-8", cors);
 }
 
 async function tryLiveAi(text) {

@@ -35,6 +35,8 @@ test("serves the demo, analyzer, threats map, and browser scripts", async () => 
   assert.equal((await fetch(`${base}/vendor/tesseract/tesseract-core-lstm.wasm.js`)).status, 200);
   assert.equal((await fetch(`${base}/vendor/tesseract/tesseract-core-lstm.wasm`)).status, 200);
   assert.equal((await fetch(`${base}/vendor/tesseract/eng.traineddata.gz`)).status, 200);
+  assert.equal((await fetch(`${base}/assets/earth-night.jpg`)).status, 200);
+  assert.equal((await fetch(`${base}/assets/earth-blue-marble.jpg`)).status, 200);
   const health = await fetch(`${base}/healthz`);
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { status: "ok" });

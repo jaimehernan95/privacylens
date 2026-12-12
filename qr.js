@@ -11,35 +11,52 @@ const scanStatus = document.getElementById("scan-status");
 const scanLink = document.getElementById("scan-link");
 const sharePage = document.getElementById("share-page");
 const copyPage = document.getElementById("copy-page");
+const navShare = document.getElementById("nav-share");
+const navShareLabel = document.getElementById("nav-share-label");
+const navQr = document.getElementById("nav-qr");
+const qrModal = document.getElementById("qr-modal");
+const qrModalClose = document.getElementById("qr-modal-close");
+const modalQrCode = document.getElementById("modal-qr-code");
+const modalQrStatus = document.getElementById("modal-qr-status");
+const modalShareBtn = document.getElementById("modal-share-btn");
+const modalCopyBtn = document.getElementById("modal-copy-btn");
 const heroScan = document.getElementById("hero-scan");
+const LIVE_URL = "https://privacylens-8vbz.onrender.com/";
 let cameraStream = null;
 let scanFrame = null;
 let scanSession = 0;
 
 function shareAddress() {
   const url = new URL(window.location.href);
-  if (url.protocol !== "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return null;
-  return url.origin + url.pathname;
+  if (url.protocol === "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
+    return url.origin + url.pathname;
+  }
+  return LIVE_URL;
+}
+
+function buildQrImg(address) {
+  const code = qrcode(0, "M");
+  code.addData(address);
+  code.make();
+  const image = document.createElement("img");
+  image.src = code.createDataURL(6);
+  image.alt = `QR code to open ${address}`;
+  return image;
 }
 
 function showShareCode() {
   const address = shareAddress();
-  if (!address) {
-    shareStatus.textContent = "The QR code appears when this site is opened at its HTTPS address.";
-    return;
-  }
   try {
-    const code = qrcode(0, "M");
-    code.addData(address);
-    code.make();
-    const image = document.createElement("img");
-    image.src = code.createDataURL(6);
-    image.alt = "QR code to open this PrivacyLens page";
-    shareCode.replaceChildren(image);
+    shareCode.replaceChildren(buildQrImg(address));
     shareCode.hidden = false;
     shareStatus.textContent = address;
+    if (modalQrCode) {
+      modalQrCode.replaceChildren(buildQrImg(address));
+      modalQrCode.hidden = false;
+      modalQrStatus.textContent = address;
+    }
   } catch (error) {
-    shareStatus.textContent = "Could not create a QR code for this address. Share the HTTPS address directly instead.";
+    shareStatus.textContent = `Share this address: ${address}`;
   }
 }
 
@@ -213,36 +230,58 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pagehide", () => stopCamera("Camera stopped.", false));
 
-sharePage.addEventListener("click", async () => {
+async function triggerShare(statusTarget) {
   const url = shareAddress();
-  if (!url) {
-    shareStatus.textContent = "Open the deployed HTTPS site to share it with another device.";
-    return;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "PrivacyLens", text: "Explore privacy text in plain language with PrivacyLens.", url });
+      if (statusTarget) statusTarget.textContent = "Share menu closed. Your device controls where the link is shared.";
+      return;
+    } catch (error) {
+      if (error.name === "AbortError") return;
+    }
   }
-  if (!navigator.share) {
-    shareStatus.textContent = "This browser has no share menu. Use Copy link instead.";
-    return;
-  }
-  try {
-    await navigator.share({ title: "PrivacyLens", text: "Explore fictional privacy examples with PrivacyLens.", url });
-    shareStatus.textContent = "Share menu closed. Your device controls where the link is shared.";
-  } catch (error) {
-    if (error.name !== "AbortError") shareStatus.textContent = "Could not open the share menu. Try Copy link instead.";
-  }
-});
+  await triggerCopy(statusTarget);
+}
 
-copyPage.addEventListener("click", async () => {
+async function triggerCopy(statusTarget) {
   const url = shareAddress();
-  if (!url) {
-    shareStatus.textContent = "Open the deployed HTTPS site to copy its address.";
-    return;
-  }
   try {
     await navigator.clipboard.writeText(url);
-    shareStatus.textContent = "Page link copied. You can choose where to share it.";
+    if (statusTarget) statusTarget.textContent = "Page link copied! Paste it anywhere to share.";
+    if (navShareLabel) {
+      navShareLabel.textContent = "Copied!";
+      setTimeout(() => { navShareLabel.textContent = "Share"; }, 2000);
+    }
   } catch (error) {
-    shareStatus.textContent = `Could not copy automatically. Copy this address: ${url}`;
+    if (statusTarget) statusTarget.textContent = `Copy this address: ${url}`;
   }
-});
+}
+
+sharePage.addEventListener("click", () => triggerShare(shareStatus));
+copyPage.addEventListener("click", () => triggerCopy(shareStatus));
+if (navShare) navShare.addEventListener("click", () => triggerShare(shareStatus));
+if (modalShareBtn) modalShareBtn.addEventListener("click", () => triggerShare(modalQrStatus));
+if (modalCopyBtn) modalCopyBtn.addEventListener("click", () => triggerCopy(modalQrStatus));
+
+function closeQrModal() {
+  if (!qrModal || qrModal.hidden) return;
+  qrModal.hidden = true;
+  if (navQr) navQr.focus();
+}
+
+if (navQr && qrModal) {
+  navQr.addEventListener("click", () => {
+    qrModal.hidden = false;
+    if (qrModalClose) qrModalClose.focus();
+  });
+  if (qrModalClose) qrModalClose.addEventListener("click", closeQrModal);
+  qrModal.addEventListener("click", e => {
+    if (e.target === qrModal) closeQrModal();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !qrModal.hidden) closeQrModal();
+  });
+}
 
 showShareCode();

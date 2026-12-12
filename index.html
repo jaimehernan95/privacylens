@@ -17,13 +17,35 @@
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="./">Privacy<span>Lens</span></a>
-      <nav class="header-nav" aria-label="Page sections">
-        <a href="#workspace">Examples</a>
-        <a href="#qr-share">Share with a friend</a>
+      <nav class="header-nav" aria-label="Quick actions">
+        <button type="button" class="nav-icon-btn" id="nav-share" aria-label="Share link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span id="nav-share-label">Share</span>
+        </button>
+        <button type="button" class="nav-icon-btn" id="nav-qr" aria-haspopup="dialog" aria-controls="qr-modal" aria-label="Show QR code to share">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3h-1M14 20h6v1"/></svg>
+          <span>QR</span>
+        </button>
         <a class="live-threat-btn" href="threats.html"><span class="pulse-red" aria-hidden="true"></span>Live threats</a>
       </nav>
     </div>
   </header>
+
+  <div class="qr-modal-backdrop" id="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title" hidden>
+    <div class="qr-modal-card">
+      <div class="qr-modal-head">
+        <h2 id="qr-modal-title">Share PrivacyLens</h2>
+        <button type="button" class="nav-icon-btn" id="qr-modal-close" aria-label="Close share dialog">&times;</button>
+      </div>
+      <p class="qr-modal-copy">Scan this QR code from a phone or tablet, or copy the link to share with a friend. Only the page address is shared.</p>
+      <div id="modal-qr-code" class="modal-qr-box" hidden></div>
+      <p id="modal-qr-status" class="qr-status" role="status"></p>
+      <div class="share-actions">
+        <button type="button" class="action-button" id="modal-share-btn">Share link</button>
+        <button type="button" class="secondary-button" id="modal-copy-btn">Copy link</button>
+      </div>
+    </div>
+  </div>
 
   <main>
     <section class="hero wrap" aria-labelledby="page-title">
@@ -33,9 +55,13 @@
       <div class="hero-actions">
         <label class="btn-primary upload-label" id="hero-upload">
           <input id="file-upload" class="sr-only" type="file" accept="image/*,.txt,.text,.md,.csv,.html,.htm,.log,text/plain,text/html,text/markdown,text/csv">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           Upload file
         </label>
-        <button type="button" class="btn-outline" id="hero-scan">Scan</button>
+        <button type="button" class="btn-outline" id="hero-scan">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          Scan
+        </button>
       </div>
       <div class="notice"><strong>Fictional examples only.</strong> Do not upload or scan real personal information. Not legal advice.</div>
     </section>
