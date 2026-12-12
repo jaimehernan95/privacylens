@@ -10,7 +10,6 @@ const scanLink = document.getElementById("scan-link");
 const sharePage = document.getElementById("share-page");
 const copyPage = document.getElementById("copy-page");
 const heroScan = document.getElementById("hero-scan");
-const headerScan = document.getElementById("header-scan");
 let cameraStream = null;
 let scanFrame = null;
 let scanSession = 0;
@@ -130,7 +129,6 @@ async function openCameraScanner() {
 }
 
 heroScan.addEventListener("click", openCameraScanner);
-headerScan.addEventListener("click", openCameraScanner);
 stopScan.addEventListener("click", () => stopCamera("Camera stopped.", true));
 
 document.addEventListener("visibilitychange", () => {

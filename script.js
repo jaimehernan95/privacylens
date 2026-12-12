@@ -188,7 +188,6 @@ function openFilePicker() {
 }
 
 document.getElementById("hero-upload").addEventListener("click", openFilePicker);
-document.getElementById("header-upload").addEventListener("click", openFilePicker);
 
 fileInput.addEventListener("change", async () => {
   const file = fileInput.files[0];
