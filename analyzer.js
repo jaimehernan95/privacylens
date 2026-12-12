@@ -19,6 +19,64 @@
   const NOTICE_SHARE_RE = /\b(share information with|third-party|service providers|disclos(?:e|ure) to|marketing partners|payment processors|delivery partners)\b/i;
   const NOTICE_SAFEGUARD_RE = /\b(appropriate safeguards|commercially reasonable safeguards|reasonable safeguards|protect your information|security measures)\b/i;
   const MUNICIPAL_RE = /\b(library|city|town|municipality|region|school board|transit|police)\b/i;
+  const ZERO_WIDTH_RE = /[\u200B\u200C\u200D\u2060\uFEFF]/;
+  const PUNYCODE_OR_AT_URL_RE = /(\bxn--[a-z0-9-]+\.[a-z]{2,}\b|https?:\/\/[^/\s]+@[^/\s]+)/i;
+  const SYMBOL_OBFUSCATION_RE = /(\S+-@\S*|\S*\[@\]\S*|\S*\(@\)\S*)/;
+  const SPOOF_TARGETS = [
+    "amazon", "microsoft", "paypal", "apple", "google", "netflix",
+    "servicecanada", "canadapost", "interac", "purolator", "fedex", "usps",
+    "scotiabank", "rogers", "telus", "cra", "verify", "account", "login", "support"
+  ];
+
+  function detectSpoofingSignals(text) {
+    const strong = [];
+    const weak = [];
+
+    if (ZERO_WIDTH_RE.test(text)) {
+      const idx = text.search(ZERO_WIDTH_RE);
+      const snippet = text.slice(Math.max(0, idx - 18), Math.min(text.length, idx + 24)).trim();
+      if (snippet) strong.push(["Hidden invisible characters spotted", snippet]);
+    }
+
+    const punyOrAt = findQuote(text, PUNYCODE_OR_AT_URL_RE);
+    if (punyOrAt) strong.push(["Deceptive web address trick (punycode or @ redirect)", punyOrAt]);
+
+    const tokens = text.split(/\s+/).filter(Boolean);
+    for (const rawToken of tokens) {
+      const token = rawToken.replace(/^[("'[\u201C\u2018]+|[)"'.,;:!?\u201D\u2019]+$/g, "");
+      if (!token) continue;
+
+      // Mixed Latin + Cyrillic/Greek homoglyph inside the same word or domain
+      if (/[A-Za-z]/.test(token) && /[\u0400-\u04FF\u0370-\u03FF]/.test(token)) {
+        strong.push(["Mixed-alphabet lookalike characters (homoglyph)", token]);
+        continue;
+      }
+
+      // Check domain labels and word tokens for rn->m, vv->w, 0->o, 1->l, 5->s, 3->e spoofing
+      const cleanLower = token.toLowerCase().replace(/^https?:\/\//, "").split(/[/?#]/)[0];
+      const parts = cleanLower.split(/[.\-[\]()_]+/).filter(p => p.length >= 4);
+      for (const part of parts) {
+        if (!/(rn|vv|[0135@])/.test(part)) continue;
+        const normalized = part
+          .replace(/rn/g, "m")
+          .replace(/vv/g, "w")
+          .replace(/0/g, "o")
+          .replace(/1/g, "l")
+          .replace(/5/g, "s")
+          .replace(/3/g, "e")
+          .replace(/@/g, "a");
+        if (normalized !== part && SPOOF_TARGETS.includes(normalized)) {
+          strong.push([`Lookalike character swap (impersonating "${normalized}")`, token]);
+          break;
+        }
+      }
+    }
+
+    const symQuote = findQuote(text, SYMBOL_OBFUSCATION_RE);
+    if (symQuote) weak.push(["Unusual symbol insertion spotted", symQuote]);
+
+    return { strong, weak };
+  }
 
   function cleanInput(rawText) {
     let text = String(rawText || "").replace(/^\uFEFF/, "").trim();
@@ -202,8 +260,11 @@
     const noticeCollectQuote = findQuote(text, NOTICE_COLLECT_RE);
     const noticeShareQuote = findQuote(text, NOTICE_SHARE_RE);
     const noticeSafeguardQuote = findQuote(text, NOTICE_SAFEGUARD_RE);
+    const spoofing = detectSpoofingSignals(text);
 
     const scamSignals = [];
+    for (const item of spoofing.strong) scamSignals.push(item);
+    for (const item of spoofing.weak) scamSignals.push(item);
     if (lookalikeQuote) scamSignals.push(["Lookalike domain spotted", lookalikeQuote]);
     if (linkQuote) scamSignals.push(["Link or web address", linkQuote]);
     if (deliveryQuote) scamSignals.push(["Delivery pretext", deliveryQuote]);
@@ -244,37 +305,50 @@
         ? `Not clearly stated: ${missingItems.join(" or ")}.`
         : "Check which records are affected and verify directly through official channels.";
     } else if (
+      spoofing.strong.length > 0 ||
       lookalikeQuote ||
       (linkQuote && (deliveryQuote || urgencyQuote || threatQuote || payClickQuote || matchedSensitive.length > 0)) ||
       scamSignals.length >= 2 ||
-      (scamSignals.length >= 1 && matchedSensitive.length >= 1) ||
+      (scamSignals.length >= 1 && matchedSensitive.length > 0) ||
+      spoofing.weak.length > 0 ||
       hasLinkOnly
     ) {
       category = "suspicious_message";
       type = "SUSPICIOUS MESSAGE";
       const strongScam = Boolean(
+        spoofing.strong.length > 0 ||
         lookalikeQuote ||
         (linkQuote && (deliveryQuote || urgencyQuote || threatQuote || payClickQuote || matchedSensitive.length > 0)) ||
         highData
       );
       riskLevel = strongScam ? "red" : "yellow";
-      resultTitle = deliveryQuote
-        ? "Suspicious delivery message"
-        : hasLinkOnly
-          ? "Unverified link found"
-          : "Signs of pressure or a sensitive request";
-      summary = deliveryQuote
-        ? "This message uses a delivery problem and urgency to steer the reader toward an unverified link."
-        : "This text shows signs often seen in suspicious messages, such as urgency, a link, or a request for sensitive details.";
+      resultTitle = spoofing.strong.length > 0
+        ? "Lookalike character trick detected"
+        : deliveryQuote
+          ? "Suspicious delivery message"
+          : spoofing.weak.length > 0 && scamSignals.length === spoofing.weak.length
+            ? "Unusual symbol insertion spotted"
+            : hasLinkOnly
+              ? "Unverified link found"
+              : "Signs of pressure or a sensitive request";
+      summary = spoofing.strong.length > 0
+        ? "This text uses lookalike characters, mixed alphabets, or link obfuscation commonly used to mimic trusted names."
+        : deliveryQuote
+          ? "This message uses a delivery problem and urgency to steer the reader toward an unverified link."
+          : spoofing.weak.length > 0 && scamSignals.length === spoofing.weak.length
+            ? "Unusual symbols (such as '-@' or '[@]') appear inside the text. Check carefully whether the text was altered or obfuscated."
+            : "This text shows signs often seen in suspicious messages, such as urgency, a link, or a request for sensitive details.";
       for (const [l, q] of scamSignals) addUnique(findings, l, q, text);
       for (const [l, q] of matchedSensitive.slice(0, 3)) addUnique(findings, l, q, text);
-      askingText = deliveryQuote && linkQuote
-        ? "Asks you to open a link to reschedule a delivery under time pressure."
-        : highData
-          ? "Asks you to reply or act urgently involving sensitive personal details."
-          : "Asks you to open an unverified link or respond quickly.";
-      askingQuote = lookalikeQuote || linkQuote || payClickQuote || urgencyQuote || matchedSensitive[0]?.[1] || null;
-      noticing = "Check the sender independently using an official website or phone number you already trust.";
+      askingText = spoofing.strong.length > 0
+        ? "Uses disguised characters to look legitimate — verify the exact spelling and domain before trusting it."
+        : deliveryQuote && linkQuote
+          ? "Asks you to open a link to reschedule a delivery under time pressure."
+          : highData
+            ? "Asks you to reply or act urgently involving sensitive personal details."
+            : "Contains unusual formatting or an unverified link worth checking carefully.";
+      askingQuote = spoofing.strong[0]?.[1] || lookalikeQuote || linkQuote || payClickQuote || urgencyQuote || spoofing.weak[0]?.[1] || matchedSensitive[0]?.[1] || null;
+      noticing = "Inspect every character carefully — attackers swap letters like 'rn' for 'm', '0' for 'o', or mix alphabets to impersonate real organizations.";
     } else if ((noticeCollectQuote && (noticeShareQuote || noticeSafeguardQuote || matchedSensitive.length > 0)) || (noticeShareQuote && matchedSensitive.length > 0)) {
       category = "privacy_notice";
       type = "PRIVACY NOTICE";

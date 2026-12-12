@@ -137,6 +137,38 @@ test("POST /mcp exposes Orchestrator and Reviewer tools via JSON-RPC 2.0", async
   assert.equal(called.result.structuredContent.review.status, "Approved");
 });
 
+test("POST /api/analyze detects lookalike character swaps, mixed-script homoglyphs, and symbol obfuscation", async () => {
+  const spoofCases = [
+    ["red", "Sign in at arnazon.com to review your order."],
+    ["red", "Check your account at \u0430mazon.com today."],
+    ["red", "Visit https://servicecanada.ca@fake-portal.example/login"],
+    ["yellow", "Then design and try it (11:00 to noon)-@"]
+  ];
+
+  for (const [expectedRisk, text] of spoofCases) {
+    const res = await fetch(`${base}/api/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text })
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.category, "suspicious_message");
+    assert.equal(data.risk_level, expectedRisk);
+    assert.ok(data.findings.length >= 1);
+  }
+
+  // Ensure normal English words containing "rn" (morning, return, learn) do not trigger false positives
+  const normalRes = await fetch(`${base}/api/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: "Good morning! Please return your library book whenever you finish learning." })
+  });
+  const normalData = await normalRes.json();
+  assert.equal(normalData.category, "no_issue");
+  assert.equal(normalData.risk_level, "green");
+});
+
 test("POST /api/analyze rejects empty, non-JSON, and over-long input", async () => {
   const empty = await fetch(`${base}/api/analyze`, {
     method: "POST",
