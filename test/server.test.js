@@ -1,5 +1,7 @@
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const server = require("../server");
 let base;
 
@@ -14,12 +16,18 @@ before(async () => {
 
 after(async () => new Promise(resolve => server.close(resolve)));
 
-test("serves the demo, analyzer, and browser scripts", async () => {
+test("serves the demo, analyzer, threats map, and browser scripts", async () => {
   const page = await fetch(`${base}/`);
   assert.equal(page.status, 200);
-  assert.match(await page.text(), /PrivacyLens/);
+  const html = await page.text();
+  assert.match(html, /PrivacyLens Workspace &mdash; Product Demo/);
+  assert.doesNotMatch(html, /data-sample="normal"/);
   assert.equal((await fetch(`${base}/analyzer.js`)).status, 200);
   assert.equal((await fetch(`${base}/qr.js`)).status, 200);
+  assert.equal((await fetch(`${base}/threats.html`)).status, 200);
+  assert.equal((await fetch(`${base}/threats`)).status, 200);
+  assert.equal((await fetch(`${base}/threats.css`)).status, 200);
+  assert.equal((await fetch(`${base}/threats.js`)).status, 200);
   assert.equal((await fetch(`${base}/vendor/jsQR.js`)).status, 200);
   const health = await fetch(`${base}/healthz`);
   assert.equal(health.status, 200);
@@ -32,20 +40,46 @@ test("does not serve arbitrary or private files", async () => {
   assert.equal((await fetch(`${base}/supabase/examples.sql`)).status, 404);
 });
 
-test("keeps /api/examples read-only and reports missing configuration", async () => {
+test("keeps /api/examples and /api/threats read-only", async () => {
   assert.equal((await fetch(`${base}/api/examples`)).status, 503);
   assert.equal((await fetch(`${base}/api/examples`, { method: "POST" })).status, 405);
+  assert.equal((await fetch(`${base}/api/threats`, { method: "POST" })).status, 405);
 });
 
-test("POST /api/analyze classifies all four categories with verified quotes", async () => {
+test("POST /api/analyze catches USPS delivery text as red suspicious_message with review metadata", async () => {
+  const uspsText = fs.readFileSync(path.join(__dirname, "fixtures", "usps-fictional.txt"), "utf8");
+  const res = await fetch(`${base}/api/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: uspsText })
+  });
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.category, "suspicious_message");
+  assert.equal(data.risk_level, "red");
+  assert.equal(data.review.status, "Approved");
+  assert.ok(data.review.confidence_score >= 80);
+  assert.ok(data.do_now.length >= 1);
+  assert.ok(data.keep_an_eye_on.length >= 1);
+});
+
+test("POST /api/analyze classifies store privacy notice (yellow), breach (red), and no-issue (green + disclaimer)", async () => {
+  const noIssueText = fs.readFileSync(path.join(__dirname, "fixtures", "no-issue.txt"), "utf8");
   const cases = [
-    ["suspicious_message", "Fictional SMS: Your account will be suspended today. Reply immediately with your social insurance number."],
-    ["privacy_notice", "Fictional privacy notice: We collect your name and email address and share information with service providers using appropriate safeguards."],
-    ["breach_notice", "Fictional breach notice: Unauthorized access occurred and former staff home addresses may have been exposed."],
-    ["no_issue", "Fictional reminder: Your reserved library book is ready at the front desk until Friday at 6 PM."]
+    [
+      "privacy_notice",
+      "yellow",
+      "By creating an account, you consent to Larkfield Market's collection of your name, shipping address, payment card details (stored for faster checkout) and disclosure to selected marketing partners, subject to commercially reasonable safeguards."
+    ],
+    [
+      "breach_notice",
+      "red",
+      "Lakeside Public Library is writing about unauthorized access. Former staff social insurance numbers and home addresses may have been exposed."
+    ],
+    ["no_issue", "green", noIssueText]
   ];
 
-  for (const [expectedCategory, text] of cases) {
+  for (const [expectedCategory, expectedRisk, text] of cases) {
     const res = await fetch(`${base}/api/analyze`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -54,12 +88,47 @@ test("POST /api/analyze classifies all four categories with verified quotes", as
     assert.equal(res.status, 200);
     const data = await res.json();
     assert.equal(data.category, expectedCategory);
-    assert.equal(data.mode, "rule_based");
-    assert.ok(Array.isArray(data.findings) && data.findings.length > 0);
-    for (const [, quote] of data.findings) {
-      assert.ok(text.includes(quote), `Quote not found in input: ${quote}`);
+    assert.equal(data.risk_level, expectedRisk);
+    assert.ok(data.review && typeof data.review.confidence_score === "number");
+    if (expectedRisk === "green") {
+      assert.match(data.disclaimer || "", /not legal advice/i);
+    }
+    if (expectedCategory === "privacy_notice") {
+      assert.ok(data.keep_an_eye_on.some(line => line.includes("Larkfield Market")));
+      assert.ok(data.keep_an_eye_on.some(line => /PIPEDA|OPC/i.test(line)));
     }
   }
+});
+
+test("POST /mcp exposes Orchestrator and Reviewer tools via JSON-RPC 2.0", async () => {
+  const listRes = await fetch(`${base}/mcp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" })
+  });
+  assert.equal(listRes.status, 200);
+  const listed = await listRes.json();
+  const names = listed.result.tools.map(t => t.name);
+  assert.deepEqual(names, ["privacylens_orchestrate", "privacylens_review"]);
+
+  const callRes = await fetch(`${base}/mcp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: {
+        name: "privacylens_orchestrate",
+        arguments: { text: "USPS: Your package could not be delivered. Reschedule at usps-trackdelivery[.]com to avoid return." }
+      }
+    })
+  });
+  assert.equal(callRes.status, 200);
+  const called = await callRes.json();
+  assert.equal(called.result.structuredContent.category, "suspicious_message");
+  assert.equal(called.result.structuredContent.risk_level, "red");
+  assert.equal(called.result.structuredContent.review.status, "Approved");
 });
 
 test("POST /api/analyze rejects empty, non-JSON, and over-long input", async () => {

@@ -1,61 +1,100 @@
 const samples = {
   scam: {
-    index: "01 / 04",
+    index: "01 / 03",
     category: "suspicious_message",
-    title: "An urgent message",
+    risk_level: "red",
+    organization: "Service Canada",
+    title: "Suspicious text message",
     type: "SUSPICIOUS MESSAGE",
-    text: "Fictional message: Your service account will be suspended today. To avoid interruption, reply immediately with your social insurance number. This message is an invented example.",
-    resultTitle: "A request under pressure",
-    summary: "This made-up message asks for sensitive information and creates a sense of urgency.",
+    text: "Service Canada: Your Social Insurance Number (SIN) has been suspended due to unusual activity. Call immediately within 24 hours or a warrant will be issued. Verify now at servicecanada-verify-sin[.]com.",
+    uploaded: "A text message that says it's from Service Canada (example)",
+    asking: {
+      text: "Pressures you to call within 24 hours or click a lookalike link involving your SIN.",
+      source_quote: "Verify now at servicecanada-verify-sin[.]com"
+    },
+    resultTitle: "Urgent request targeting your SIN",
+    summary: "This message threatens a warrant and pushes you toward a lookalike web address.",
     findings: [
-      ["Personal information requested", "reply immediately with your social insurance number"],
-      ["Urgent language", "Your service account will be suspended today"]
+      ["Lookalike domain spotted", "Verify now at servicecanada-verify-sin[.]com"],
+      ["Social Insurance Number mentioned", "Your Social Insurance Number (SIN) has been suspended due to unusual activity"],
+      ["Urgent threat", "Call immediately within 24 hours or a warrant will be issued"]
     ],
-    noticing: "The message does not explain how the recipient can independently confirm who sent it. This demonstration does not determine whether a real message is safe."
+    noticing: "No official contact channel is verified. Real government agencies do not suspend a SIN by text.",
+    do_now: [
+      "Don't click links or reply. Contact the organization using a website or phone number you already know.",
+      "If you think someone is using your SIN, call Service Canada: 1-866-274-6627."
+    ],
+    keep_an_eye_on: [
+      "Report it to the Canadian Anti-Fraud Centre: 1-888-495-8501 or online. You can report even if you weren't a victim.",
+      "Check your Equifax and TransUnion credit reports for accounts you didn't open."
+    ]
   },
   notice: {
-    index: "02 / 04",
+    index: "02 / 03",
     category: "privacy_notice",
-    title: "Library card sign-up",
+    risk_level: "yellow",
+    organization: "Larkfield Market",
+    title: "Online store sign-up",
     type: "PRIVACY NOTICE",
-    text: "Fictional notice: Lakeside Public Library collects your name, address and email when you sign up for a library card. We share information with service providers that help us operate our card system. We use appropriate safeguards to protect your information.",
-    resultTitle: "How information is collected and shared",
-    summary: "This fictional notice describes information collected for a library card and mentions service providers.",
+    text: "By creating an account or completing a purchase, you acknowledge and consent to Larkfield Market's collection, use and disclosure of Personal Information, including but not limited to your name, shipping address, email address, telephone number, payment card details (which may be stored to facilitate faster checkout), purchase history and browsing activity collected through cookies and similar technologies, for purposes including order fulfilment, customer service, personalisation and marketing, which may include disclosure to payment processors, delivery partners and selected marketing partners, subject to commercially reasonable safeguards.",
+    uploaded: "A privacy notice from Larkfield Market (example)",
+    asking: {
+      text: "Asks you to agree that the store keeps your saved card, contact details, and purchase history and shares data with selected marketing partners.",
+      source_quote: "payment card details (which may be stored to facilitate faster checkout)"
+    },
+    resultTitle: "Saved card & marketing sharing in fine print",
+    summary: "Larkfield Market collects contact, payment, and browsing details and shares data with payment, delivery, and marketing partners.",
     findings: [
-      ["Information collected", "collects your name, address and email"],
-      ["Information sharing", "share information with service providers"],
-      ["Protection described", "appropriate safeguards"]
+      ["Saved payment card", "payment card details (which may be stored to facilitate faster checkout)"],
+      ["Shared with marketing partners", "disclosure to payment processors, delivery partners and selected marketing partners"],
+      ["Vague protection wording", "subject to commercially reasonable safeguards"]
     ],
-    noticing: "This short example does not state how long the information is kept or explain what the safeguards are."
+    noticing: "Not stated: how long your data is kept, or what 'commercially reasonable safeguards' specifically means.",
+    do_now: [
+      'Before you agree, untick "save my card" and marketing options if you don\'t want them. You can usually remove a saved card later in account settings.'
+    ],
+    keep_an_eye_on: [
+      "Watch the card you used with Larkfield Market for charges you don't recognise over the next few months.",
+      "Expect more marketing emails and texts. Unsubscribe from ones you didn't ask for; a real store won't ask for your password in a message.",
+      "Under PIPEDA, you can ask the business for a copy of the personal information it holds about you (usually within 30 days) or raise unresolved concerns with the Privacy Commissioner of Canada (OPC)."
+    ]
   },
   breach: {
-    index: "03 / 04",
+    index: "03 / 03",
     category: "breach_notice",
+    risk_level: "red",
+    organization: "Lakeside Public Library",
     title: "A data breach notice",
     type: "BREACH NOTICE",
-    text: "Fictional notice: Lakeside Public Library is writing about unauthorized access to an internal system. The social insurance numbers and home addresses of former staff may have been exposed. We are reviewing the incident and will share updates when available.",
-    resultTitle: "Information may be exposed",
-    summary: "This fictional notice says certain staff information may have been exposed following unauthorized access.",
+    text: "Lakeside Public Library is writing about unauthorized access to an internal system. The social insurance numbers and home addresses of former staff may have been exposed. We are reviewing the incident and will share updates when available.",
+    uploaded: "A breach notice from Lakeside Public Library (example)",
+    asking: {
+      text: "Reports unauthorized access where former staff SINs and home addresses may have been exposed.",
+      source_quote: "social insurance numbers and home addresses of former staff may have been exposed"
+    },
+    resultTitle: "High-risk staff records may be exposed",
+    summary: "This notice reports unauthorized system access that may have exposed Social Insurance Numbers and home addresses.",
     findings: [
       ["Incident described", "unauthorized access to an internal system"],
       ["Information potentially exposed", "social insurance numbers and home addresses of former staff may have been exposed"]
     ],
-    noticing: "This short example does not state when the incident was discovered. It says information may have been exposed, not that exposure is confirmed."
-  },
-  normal: {
-    index: "04 / 04",
-    category: "no_issue",
-    title: "A library hold reminder",
-    type: "NO ISSUE SPOTTED",
-    text: "Fictional message: Your reserved book is ready for pickup at Lakeside Public Library until Friday at 6:00 PM. Bring your library card to the front desk. No reply is needed.",
-    resultTitle: "No common privacy warning signs spotted",
-    summary: "This made-up reminder does not ask for sensitive information, include a link, or describe a data breach.",
-    findings: [
-      ["Routine notice", "Your reserved book is ready for pickup at Lakeside Public Library until Friday at 6:00 PM"],
-      ["No reply requested", "No reply is needed"]
+    noticing: "Not stated: when the incident was discovered. It says information 'may have been exposed', not whether exposure is confirmed.",
+    do_now: [
+      "Ask both Equifax and TransUnion to put a fraud alert on your credit file (Ontario residents can also ask about a credit freeze).",
+      "If you think someone is using your SIN, call Service Canada: 1-866-274-6627."
     ],
-    noticing: "No common warning signs were spotted in this example, but always check who sent a real message before acting on it."
+    keep_an_eye_on: [
+      "Expect scam messages that mention the Lakeside Public Library incident. The organization won't ask for your password or SIN by text.",
+      "Check your Equifax and TransUnion credit reports for accounts you didn't open.",
+      "For municipal bodies in Ontario, you can ask to see personal information held about you under MFIPPA or contact IPC Ontario."
+    ]
   }
+};
+
+const RISK_META = {
+  red: { label: "\u25CF RED \u00B7 High risk", cls: "risk-red" },
+  yellow: { label: "\u25B2 YELLOW \u00B7 Take a closer look", cls: "risk-yellow" },
+  green: { label: "\u25A0 GREEN \u00B7 Low risk", cls: "risk-green" }
 };
 
 const buttons = document.querySelectorAll(".sample-button");
@@ -70,31 +109,75 @@ function scrollToEl(el) {
   el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 }
 
+function renderList(elId, items) {
+  const ol = document.getElementById(elId);
+  ol.replaceChildren();
+  for (const text of (items || [])) {
+    const li = document.createElement("li");
+    li.textContent = text;
+    ol.append(li);
+  }
+}
+
 function renderCard(card, sourceMeta) {
+  // v2.1 L1 guard: no_issue only renders for upload/scan/paste, never for an example button
+  if (card.category === "no_issue" && sourceMeta.source === "example") return;
+
   emptyState.hidden = true;
   resultsBox.hidden = false;
 
-  const badge = document.getElementById("result-type");
-  badge.textContent = card.type;
-  badge.dataset.category = card.category || "no_issue";
+  const risk = RISK_META[card.risk_level] || RISK_META.yellow;
+  const resultCard = document.getElementById("result-card");
+  resultCard.className = `result-card ${risk.cls}`;
+
+  const riskPill = document.getElementById("risk-pill");
+  riskPill.textContent = risk.label;
+  riskPill.className = `risk-pill ${risk.cls}`;
+
+  setText("result-type", card.type || "PRIVACY CHECK");
 
   const modeLabels = {
     live_ai: "LIVE AI",
-    rule_based: "DEMO CHECK (RULE-BASED)",
+    rule_based: "RULE-BASED CHECK",
     prepared: "PREPARED DEMO"
   };
   const modeKey = card.mode || "prepared";
   setText("result-mode", modeLabels[modeKey] || "DEMO CHECK");
+
+  // Render Orchestrator -> Reviewer approval & confidence bar
+  const review = card.review || {
+    orchestrator: modeKey === "prepared" ? "Prepared Sample" : "Orchestrator",
+    reviewer: "Policy & Quote Reviewer",
+    status: "Approved",
+    confidence_score: 95,
+    confidence_label: "High",
+    checks: [`Quotes verified: ${(card.findings || []).length}/${(card.findings || []).length}`, "Fixed-table recommendations"]
+  };
+  setText("review-pipeline", `${review.orchestrator} \u2192 ${review.reviewer}`);
+  const approvalEl = document.getElementById("review-approval");
+  approvalEl.textContent = review.status;
+  approvalEl.className = `review-approval${review.status === "Approved" ? "" : " is-warn"}`;
+  setText("review-confidence", `Confidence: ${review.confidence_label} (${review.confidence_score}%)`);
+  setText("review-checks", (review.checks || []).join(" \u00B7 "));
+
   setText("result-title", card.resultTitle);
   setText("result-summary", card.summary);
-  setText("noticing", card.noticing);
 
-  const footnotes = {
-    live_ai: "Generated by AI with exact-quote verification. AI can be wrong—check the quotes yourself. Not legal advice.",
-    rule_based: "Checked with built-in pattern rules (no live AI key configured on this server). Check the source text yourself. Not legal advice.",
-    prepared: "Prepared observations for this fictional example, not generated by AI. Check the source text for yourself. Not legal advice."
-  };
-  setText("result-footnote", footnotes[modeKey] || footnotes.rule_based);
+  const uploadedLine = sourceMeta.filename
+    ? `${card.uploaded || "Uploaded text"} (file: ${sourceMeta.filename})`
+    : (card.uploaded || sourceMeta.title || "Uploaded text");
+  setText("part-uploaded", uploadedLine);
+
+  setText("asking-heading", card.category === "breach_notice" ? "2. What it says happened" : "2. What it\u2019s asking");
+  setText("part-asking", card.asking?.text || card.summary);
+  const askingQuoteEl = document.getElementById("part-asking-quote");
+  if (card.asking?.source_quote) {
+    askingQuoteEl.textContent = card.asking.source_quote;
+    askingQuoteEl.hidden = false;
+  } else {
+    askingQuoteEl.textContent = "";
+    askingQuoteEl.hidden = true;
+  }
 
   const list = document.getElementById("findings");
   list.replaceChildren();
@@ -110,27 +193,56 @@ function renderCard(card, sourceMeta) {
     item.append(heading, quotation);
     list.append(item);
   }
+  setText("noticing", card.noticing || "");
 
-  setText("source-label", sourceMeta.label || "FICTIONAL SOURCE TEXT");
+  renderList("do-now", card.do_now);
+  renderList("keep-eye-on", card.keep_an_eye_on);
+
+  const greenBox = document.getElementById("green-disclaimer");
+  if (card.risk_level === "green" && card.disclaimer) {
+    greenBox.textContent = card.disclaimer;
+    greenBox.hidden = false;
+  } else {
+    greenBox.textContent = "";
+    greenBox.hidden = true;
+  }
+
+  const footnotes = {
+    live_ai: "Not legal advice \u00B7 AI reads and quotes; fixed code tables write the actions \u00B7 Nothing stored on our server.",
+    rule_based: "Not legal advice \u00B7 Checked with built-in pattern rules and quote reviewer (no live AI key set) \u00B7 Check the quotes yourself.",
+    prepared: "Not legal advice \u00B7 Prepared observations for this fictional example \u00B7 Check the source text yourself."
+  };
+  setText("result-footnote", footnotes[modeKey] || footnotes.rule_based);
+
+  setText("source-label", sourceMeta.label || "SOURCE TEXT \u2014 SAMPLE");
   setText("source-index", sourceMeta.index || "");
   setText("source-title", sourceMeta.title || "Uploaded text");
   setText("source-text", sourceMeta.text);
+  setText("source-note", sourceMeta.source === "example" ? "Sample, not a real document." : "Checked on demand; not stored on our server.");
 }
 
 function showSample(key) {
   const sample = samples[key];
   if (!sample) return;
-  renderCard(
-    { ...sample, mode: "prepared" },
-    { label: "FICTIONAL SOURCE TEXT", index: sample.index, title: sample.title, text: sample.text }
-  );
+  const reviewed = window.PrivacyLensAnalyzer
+    ? window.PrivacyLensAnalyzer.reviewDraft({ ...sample, mode: "prepared" }, sample.text)
+    : { ...sample, mode: "prepared" };
+  renderCard(reviewed, {
+    source: "example",
+    label: "SOURCE TEXT \u2014 SAMPLE",
+    index: sample.index,
+    title: sample.title,
+    text: sample.text
+  });
   buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.sample === key)));
 }
 
-async function analyzeAndShow(rawText, title, label = "ANALYZED TEXT") {
-  const text = String(rawText || "").replace(/^\uFEFF/, "").trim();
+async function analyzeAndShow(rawText, title, label = "UPLOADED TEXT", source = "upload", filename = "") {
+  const cleaned = window.PrivacyLensAnalyzer
+    ? window.PrivacyLensAnalyzer.cleanInput(rawText)
+    : String(rawText || "").replace(/^\uFEFF/, "").trim();
   buttons.forEach(button => button.setAttribute("aria-pressed", "false"));
-  if (!text) {
+  if (!cleaned) {
     emptyState.hidden = false;
     resultsBox.hidden = true;
     actionStatus.textContent = "That file or scan was empty. Choose a fictional .txt file or scan a QR code.";
@@ -144,17 +256,17 @@ async function analyzeAndShow(rawText, title, label = "ANALYZED TEXT") {
       const response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text: cleaned }),
         signal: AbortSignal.timeout(15000)
       });
       if (response.ok) card = await response.json();
     } catch (error) {
-      // Fall back to the local browser rule check below.
+      // Fall back to browser Orchestrator + Reviewer below.
     }
   }
 
   if (!card && window.PrivacyLensAnalyzer) {
-    card = window.PrivacyLensAnalyzer.analyzeText(text);
+    card = window.PrivacyLensAnalyzer.analyzeText(cleaned);
   }
 
   if (!card || card.error) {
@@ -165,8 +277,20 @@ async function analyzeAndShow(rawText, title, label = "ANALYZED TEXT") {
     return;
   }
 
-  renderCard(card, { label, index: "", title, text });
+  renderCard(card, { source, label, index: "", title, text: cleaned, filename });
   scrollToEl(resultsBox);
+}
+
+// Decode UTF-8 or Windows Notepad UTF-16LE / UTF-16BE files cleanly (v2.1 C2)
+async function decodeTextFile(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+    return new TextDecoder("utf-16le").decode(bytes.subarray(2));
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+    return new TextDecoder("utf-16be").decode(bytes.subarray(2));
+  }
+  return new TextDecoder("utf-8").decode(bytes);
 }
 
 window.PrivacyLensApp = { analyzeAndShow, showSample };
@@ -182,36 +306,26 @@ buttons.forEach(button => button.addEventListener("click", event => {
 }));
 buttons.forEach(button => button.addEventListener("animationend", () => button.classList.remove("is-pulsing")));
 
-function openFilePicker() {
+document.getElementById("hero-upload").addEventListener("click", () => {
   fileInput.value = "";
   fileInput.click();
-}
-
-document.getElementById("hero-upload").addEventListener("click", openFilePicker);
+});
 
 fileInput.addEventListener("change", async () => {
   const file = fileInput.files[0];
   if (!file) return;
   const name = file.name.toLowerCase();
-  if (file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|heic)$/.test(name)) {
+  if (!name.endsWith(".txt") || file.size > 48000) {
     emptyState.hidden = false;
     resultsBox.hidden = true;
-    actionStatus.textContent = "Image text reading (OCR) is not installed in this demo yet. Please upload a fictional .txt file or use Scan for a QR code.";
-    scrollToEl(document.getElementById("workspace"));
-    fileInput.value = "";
-    return;
-  }
-  if (!name.endsWith(".txt") || file.size > 40000) {
-    emptyState.hidden = false;
-    resultsBox.hidden = true;
-    actionStatus.textContent = "Choose a fictional .txt file under 40 KB.";
+    actionStatus.textContent = "Choose a fictional .txt file under 48 KB. Image text reading is coming soon.";
     scrollToEl(document.getElementById("workspace"));
     fileInput.value = "";
     return;
   }
   try {
-    const text = await file.text();
-    await analyzeAndShow(text, file.name, "UPLOADED FILE");
+    const text = await decodeTextFile(file);
+    await analyzeAndShow(text, file.name, "UPLOADED FILE", "upload", file.name);
   } catch (error) {
     emptyState.hidden = false;
     resultsBox.hidden = true;
@@ -227,21 +341,19 @@ async function loadSharedExamples() {
     const response = await fetch("/api/examples", { signal: AbortSignal.timeout(6000) });
     if (!response.ok) return;
     const rows = await response.json();
-    const fields = ["index", "title", "type", "text", "resultTitle", "summary", "noticing"];
     if (!Array.isArray(rows) || !rows.length) return;
-    let updated = 0;
-    for (const row of rows) {
-      const content = row.content;
-      if (!Object.hasOwn(samples, row.id) || !content || !fields.every(field => typeof content[field] === "string" && content[field].length > 0 && content[field].length <= 4000)) continue;
-      if (!Array.isArray(content.findings) || !content.findings.length || content.findings.length > 10 || !content.findings.every(item => Array.isArray(item) && item.length === 2 && item.every(part => typeof part === "string" && part.length > 0 && part.length <= 1000) && content.text.includes(item[1]))) continue;
-      samples[row.id] = { ...samples[row.id], ...content };
-      updated += 1;
-    }
-    if (updated > 0) {
+    // Keep v2.1 Larkfield Market online store sample locally unless Supabase has updated v2.1 fields
+    const hasV2 = rows.some(r => r?.content?.do_now);
+    if (hasV2) {
+      for (const row of rows) {
+        if (Object.hasOwn(samples, row.id) && row.content?.text) {
+          samples[row.id] = { ...samples[row.id], ...row.content };
+        }
+      }
       document.getElementById("data-status").textContent = "Using shared examples.";
     }
   } catch (error) {
-    // Keep the prepared local examples when the service cannot be reached.
+    // Keep local examples when unavailable.
   }
 }
 

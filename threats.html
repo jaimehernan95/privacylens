@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Global Threats — PrivacyLens</title>
+  <link rel="stylesheet" href="threats.css">
+  <script src="threats.js" defer></script>
+</head>
+<body>
+  <section class="vantage-stage" aria-label="Interactive live global threat tracker">
+    <canvas id="globe-canvas" tabindex="0" aria-label="Interactive 3D Earth showing live public cyber threat activity. Drag with mouse or finger, or use arrow keys to rotate."></canvas>
+
+    <header class="hud-top">
+      <div class="hud-brand-row">
+        <a class="hud-brand" href="./">Privacy<span>Lens</span></a>
+        <div class="hud-nav-right">
+          <span class="live-badge" id="feed-status" role="status"><span class="pulse-red" aria-hidden="true"></span> Loading live feeds&hellip;</span>
+          <a class="hud-solution-btn" href="./#workspace">Present the solution &rarr;</a>
+        </div>
+      </div>
+
+      <div class="hud-metrics" aria-label="Live telemetry layers">
+        <div class="metric-col metric-red">
+          <div class="metric-head">
+            <strong class="metric-num" id="stat-incidents">&mdash;</strong>
+            <span class="metric-icon" aria-hidden="true">&#9673;</span>
+          </div>
+          <div class="metric-title">recent incidents</div>
+          <div class="metric-sub" id="sub-incidents">ransomware.live · country map</div>
+          <button type="button" class="layer-toggle" id="toggle-incidents" aria-pressed="true">Hide</button>
+        </div>
+
+        <div class="metric-col metric-amber">
+          <div class="metric-head">
+            <strong class="metric-num" id="stat-reports">&mdash;</strong>
+            <span class="metric-icon" aria-hidden="true">&#9652;</span>
+          </div>
+          <div class="metric-title">scanner reports</div>
+          <div class="metric-sub" id="sub-reports">SANS ISC · threat level: <span id="stat-infocon">&mdash;</span></div>
+          <button type="button" class="layer-toggle" id="toggle-arcs" aria-pressed="true">Hide</button>
+        </div>
+
+        <div class="metric-col metric-blue">
+          <div class="metric-head">
+            <strong class="metric-num" id="stat-cisa">&mdash;</strong>
+            <span class="metric-icon" aria-hidden="true">&#9678;</span>
+          </div>
+          <div class="metric-title">exploited flaws</div>
+          <div class="metric-sub">CISA KEV · active catalog</div>
+          <button type="button" class="layer-toggle" id="toggle-cities" aria-pressed="true">Hide</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="hud-bottom">
+      <div class="hud-selected" id="selected-region" role="status">Drag with mouse or finger to rotate Earth &middot; Tap a glowing marker</div>
+      <div class="hud-controls">
+        <button type="button" class="hud-ctrl" id="zoom-in" aria-label="Zoom in">Zoom +</button>
+        <button type="button" class="hud-ctrl" id="zoom-out" aria-label="Zoom out">Zoom &minus;</button>
+        <button type="button" class="hud-ctrl" id="toggle-spin" aria-pressed="true">Pause spin</button>
+        <button type="button" class="hud-ctrl" id="reset-view">Reset</button>
+        <button type="button" class="hud-ctrl" id="refresh-feeds">Refresh</button>
+        <a class="hud-ctrl hud-link" href="#awareness-story">Why encryption isn&rsquo;t enough &darr;</a>
+      </div>
+      <div class="hud-meta">
+        <span>Data: <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer">CISA KEV</a>, <a href="https://isc.sans.edu/" target="_blank" rel="noopener noreferrer">SANS ISC</a>, <a href="https://www.ransomware.live/" target="_blank" rel="noopener noreferrer">ransomware.live</a></span>
+        <a href="./">Back to PrivacyLens</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="details-band" id="awareness-story">
+    <section class="wrap defense-story" aria-labelledby="story-heading">
+      <p class="eyebrow">BEFORE AND AFTER ENCRYPTION</p>
+      <h1 id="story-heading">Encryption is the last line of defense. Awareness comes first.</h1>
+      <p class="story-lead">Live global telemetry shows attacks never stop. When a message or privacy notice lands on a resident&rsquo;s screen, encryption alone cannot protect data that someone is tricked into giving away.</p>
+
+      <div class="story-grid">
+        <article class="story-card">
+          <span class="step-num">01 / BEFORE THE CLICK</span>
+          <h2>Human awareness is the first line</h2>
+          <p>Scams, urgent texts, and dense privacy notices target everyday people. If someone replies with a SIN, password, or card number, the attacker bypasses encryption completely.</p>
+        </article>
+        <article class="story-card">
+          <span class="step-num">02 / LAST LINE OF DEFENSE</span>
+          <h2>Encryption protects stored &amp; sent data</h2>
+          <p>Encryption scrambles files so stolen databases are harder to read. It is essential after a breach&mdash;but once data is decrypted or voluntarily shared, exposure cannot be undone.</p>
+        </article>
+        <article class="story-card story-highlight">
+          <span class="step-num">03 / THE SOLUTION</span>
+          <h2>Check before you act with PrivacyLens</h2>
+          <p>Upload a fictional file or scan with your camera to see whether a text looks like a suspicious message, privacy notice, breach notice, or no issue spotted&mdash;backed by exact quotes.</p>
+          <a class="solution-cta" href="./#workspace">Present PrivacyLens &rarr;</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap feed-breakdown" aria-label="Live feed details">
+      <div class="breakdown-grid">
+        <div class="panel-card">
+          <h2>Recent reported incidents by country</h2>
+          <p class="panel-sub">Click any country to spin the globe straight to that region. Aggregated counts and sectors only.</p>
+          <ul class="country-list" id="country-list">
+            <li class="muted-item">Loading live country counts&hellip;</li>
+          </ul>
+        </div>
+
+        <div class="panel-card">
+          <h2>Latest actively exploited vulnerabilities (CISA KEV)</h2>
+          <p class="panel-sub">Confirmed software flaws actively exploited in the wild.</p>
+          <ul class="cve-list" id="cve-list">
+            <li class="muted-item">Loading recent CISA entries&hellip;</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>PrivacyLens / Team 07</span>
+      <span>Public security telemetry cached for 5 minutes. No personal data collected.</span>
+    </div>
+  </footer>
+</body>
+</html>

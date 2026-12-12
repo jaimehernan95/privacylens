@@ -1,15 +1,19 @@
 const http = require("node:http");
 const fs = require("node:fs/promises");
 const path = require("node:path");
-const { MAX_LENGTH, analyzeText, validateAiOutput } = require("./analyzer.js");
+const { MAX_LENGTH, cleanInput, orchestrateRuleBased, reviewDraft, validateAiOutput } = require("./analyzer.js");
 
 const files = {
   "/": ["index.html", "text/html; charset=utf-8"],
   "/index.html": ["index.html", "text/html; charset=utf-8"],
+  "/threats": ["threats.html", "text/html; charset=utf-8"],
+  "/threats.html": ["threats.html", "text/html; charset=utf-8"],
   "/style.css": ["style.css", "text/css; charset=utf-8"],
+  "/threats.css": ["threats.css", "text/css; charset=utf-8"],
   "/analyzer.js": ["analyzer.js", "text/javascript; charset=utf-8"],
   "/script.js": ["script.js", "text/javascript; charset=utf-8"],
   "/qr.js": ["qr.js", "text/javascript; charset=utf-8"],
+  "/threats.js": ["threats.js", "text/javascript; charset=utf-8"],
   "/vendor/qrcode-generator.js": ["vendor/qrcode-generator.js", "text/javascript; charset=utf-8"],
   "/vendor/jsQR.js": ["vendor/jsQR.js", "text/javascript; charset=utf-8"]
 };
@@ -17,10 +21,12 @@ const files = {
 const SYSTEM_PROMPT = [
   "You read fictional text shared in a privacy demo. Classify it into exactly one category:",
   "suspicious_message, privacy_notice, breach_notice, or no_issue.",
-  "Return ONLY valid JSON with keys: category, resultTitle, summary, findings, noticing.",
-  "findings must be an array of [label, exact_quote] pairs copied verbatim from the text.",
-  "Do not give legal advice. Do not say a message is guaranteed safe. Do not invent facts."
+  "Delivery texts ('package could not be delivered', 'reschedule', 'to avoid return') with lookalike or defanged links are suspicious_message.",
+  "Return ONLY valid JSON with keys: category, organization, resultTitle, summary, asking ({text, source_quote}), findings ([[label, exact_quote]]), noticing.",
+  "Every quote MUST be copied verbatim from the input text. Do not give legal advice or say a message is safe."
 ].join(" ");
+
+let threatCache = { expiresAt: 0, payload: null };
 
 function respond(res, status, body, contentType = "application/json; charset=utf-8") {
   res.writeHead(status, {
@@ -55,6 +61,109 @@ function readJsonBody(req, maxBytes = 32768) {
     });
     req.on("error", () => reject(Object.assign(new Error("Request error"), { status: 400 })));
   });
+}
+
+async function fetchJson(url, timeoutMs = 7000) {
+  const response = await fetch(url, {
+    headers: { Accept: "application/json", "User-Agent": "PrivacyLens-Hackathon-Demo/1.0" },
+    redirect: "follow",
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+async function threatsRoute(res) {
+  if (threatCache.payload && Date.now() < threatCache.expiresAt) {
+    return respond(res, 200, JSON.stringify(threatCache.payload));
+  }
+
+  const [ransomRes, infoconRes, topIpsRes, cisaRes] = await Promise.allSettled([
+    fetchJson("https://api.ransomware.live/v2/recentvictims"),
+    fetchJson("https://isc.sans.edu/api/infocon?json"),
+    fetchJson("https://isc.sans.edu/api/topips/records/15?json"),
+    fetchJson("https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json")
+  ]);
+
+  const sources = [];
+  const countryMap = new Map();
+  let recentIncidentTotal = 0;
+
+  if (ransomRes.status === "fulfilled" && Array.isArray(ransomRes.value)) {
+    sources.push("ransomware.live");
+    for (const item of ransomRes.value.slice(0, 120)) {
+      const code = typeof item?.country === "string" ? item.country.trim().toUpperCase() : "";
+      if (!/^[A-Z]{2}$/.test(code)) continue;
+      recentIncidentTotal += 1;
+      const rawSector = typeof item?.activity === "string" ? item.activity.trim() : "";
+      const sector = rawSector && !/^(not found|unknown|n\/a)$/i.test(rawSector) ? rawSector : "Other sectors";
+      const date = typeof item?.attackdate === "string" ? item.attackdate.slice(0, 10) : "";
+      const entry = countryMap.get(code) || { code, count: 0, sectors: {}, latestDate: "" };
+      entry.count += 1;
+      entry.sectors[sector] = (entry.sectors[sector] || 0) + 1;
+      if (date > entry.latestDate) entry.latestDate = date;
+      countryMap.set(code, entry);
+    }
+  }
+
+  const countries = [...countryMap.values()]
+    .map(entry => ({
+      code: entry.code,
+      count: entry.count,
+      latestDate: entry.latestDate,
+      sectors: Object.entries(entry.sectors)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([name]) => name)
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  let infocon = null;
+  if (infoconRes.status === "fulfilled" && typeof infoconRes.value?.status === "string") {
+    sources.push("SANS ISC");
+    infocon = infoconRes.value.status.toLowerCase();
+  }
+
+  let topScannerReports = null;
+  let topScannerTargets = null;
+  if (topIpsRes.status === "fulfilled" && Array.isArray(topIpsRes.value)) {
+    if (!sources.includes("SANS ISC")) sources.push("SANS ISC");
+    topScannerReports = topIpsRes.value.reduce((sum, item) => sum + (Number(item?.reports) || 0), 0);
+    topScannerTargets = topIpsRes.value.reduce((sum, item) => sum + (Number(item?.targets) || 0), 0);
+  }
+
+  let cisaTotal = null;
+  let recentCves = [];
+  if (cisaRes.status === "fulfilled" && Array.isArray(cisaRes.value?.vulnerabilities)) {
+    sources.push("CISA KEV");
+    cisaTotal = Number(cisaRes.value.count) || cisaRes.value.vulnerabilities.length;
+    recentCves = cisaRes.value.vulnerabilities.slice(0, 6).map(v => ({
+      cveID: String(v.cveID || ""),
+      vendor: String(v.vendorProject || ""),
+      product: String(v.product || ""),
+      dateAdded: String(v.dateAdded || ""),
+      ransomware: String(v.knownRansomwareCampaignUse || "Unknown")
+    }));
+  }
+
+  if (sources.length === 0) {
+    return respond(res, 503, JSON.stringify({ error: "Live public threat feeds could not be reached right now." }));
+  }
+
+  const payload = {
+    fetchedAt: new Date().toISOString(),
+    sources,
+    infocon,
+    topScannerReports,
+    topScannerTargets,
+    recentIncidentTotal,
+    countries,
+    cisaTotal,
+    recentCves
+  };
+
+  threatCache = { expiresAt: Date.now() + 5 * 60 * 1000, payload };
+  return respond(res, 200, JSON.stringify(payload));
 }
 
 async function tryLiveAi(text) {
@@ -94,6 +203,15 @@ async function tryLiveAi(text) {
   }
 }
 
+async function runAgentPipeline(rawText) {
+  const text = cleanInput(rawText);
+  const aiReviewed = await tryLiveAi(text);
+  if (aiReviewed) return aiReviewed;
+  const draft = orchestrateRuleBased(text);
+  if (draft.error) return draft;
+  return reviewDraft(draft, text);
+}
+
 async function analyzeRoute(req, res) {
   const type = String(req.headers["content-type"] || "");
   if (!type.toLowerCase().includes("application/json")) {
@@ -105,14 +223,101 @@ async function analyzeRoute(req, res) {
   } catch (error) {
     return respond(res, error.status || 400, JSON.stringify({ error: error.message }));
   }
-  const text = typeof body?.text === "string" ? body.text.replace(/^\uFEFF/, "").trim() : "";
+  const text = cleanInput(typeof body?.text === "string" ? body.text : "");
   if (!text) return respond(res, 400, JSON.stringify({ error: "Please provide fictional text to analyze." }));
   if (text.length > MAX_LENGTH) {
     return respond(res, 400, JSON.stringify({ error: "Text is too long (limit is 12,000 characters)." }));
   }
-  const aiResult = await tryLiveAi(text);
-  const result = aiResult || analyzeText(text);
+  const result = await runAgentPipeline(text);
   return respond(res, 200, JSON.stringify(result));
+}
+
+// MCP JSON-RPC 2.0 endpoint exposing the Orchestrator and Reviewer agents
+const MCP_TOOLS = [
+  {
+    name: "privacylens_orchestrate",
+    description: "Run the PrivacyLens Orchestrator + Reviewer pipeline on fictional text and return structured risk, quotes, actions, approval, and confidence.",
+    inputSchema: {
+      type: "object",
+      properties: { text: { type: "string", description: "Fictional message, privacy notice, or breach notice text." } },
+      required: ["text"]
+    }
+  },
+  {
+    name: "privacylens_review",
+    description: "Run the PrivacyLens Policy & Quote Reviewer against a draft response and original text to compute approval status and confidence.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        text: { type: "string" },
+        draft: { type: "object" }
+      },
+      required: ["text", "draft"]
+    }
+  }
+];
+
+async function mcpRoute(req, res) {
+  const type = String(req.headers["content-type"] || "");
+  if (!type.toLowerCase().includes("application/json")) {
+    return respond(res, 415, JSON.stringify({ error: "Content-Type must be application/json" }));
+  }
+  let rpc;
+  try {
+    rpc = await readJsonBody(req);
+  } catch (error) {
+    return respond(res, 400, JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: error.message } }));
+  }
+  const id = rpc?.id ?? null;
+  const method = rpc?.method;
+
+  if (method === "initialize") {
+    return respond(res, 200, JSON.stringify({
+      jsonrpc: "2.0",
+      id,
+      result: {
+        protocolVersion: "2024-11-05",
+        serverInfo: { name: "privacylens-mcp", version: "2.1.0" },
+        capabilities: { tools: {} }
+      }
+    }));
+  }
+
+  if (method === "tools/list") {
+    return respond(res, 200, JSON.stringify({ jsonrpc: "2.0", id, result: { tools: MCP_TOOLS } }));
+  }
+
+  if (method === "tools/call") {
+    const name = rpc?.params?.name;
+    const args = rpc?.params?.arguments || {};
+    if (name === "privacylens_orchestrate") {
+      const text = cleanInput(typeof args.text === "string" ? args.text : "");
+      if (!text || text.length > MAX_LENGTH) {
+        return respond(res, 200, JSON.stringify({
+          jsonrpc: "2.0",
+          id,
+          result: { isError: true, content: [{ type: "text", text: "Provide fictional text between 1 and 12,000 characters." }] }
+        }));
+      }
+      const card = await runAgentPipeline(text);
+      return respond(res, 200, JSON.stringify({
+        jsonrpc: "2.0",
+        id,
+        result: { content: [{ type: "text", text: JSON.stringify(card) }], structuredContent: card }
+      }));
+    }
+    if (name === "privacylens_review") {
+      const reviewed = reviewDraft(args.draft, args.text);
+      return respond(res, 200, JSON.stringify({
+        jsonrpc: "2.0",
+        id,
+        result: { content: [{ type: "text", text: JSON.stringify(reviewed) }], structuredContent: reviewed }
+      }));
+    }
+    return respond(res, 200, JSON.stringify({ jsonrpc: "2.0", id, error: { code: -32601, message: "Unknown tool" } }));
+  }
+
+  return respond(res, 200, JSON.stringify({ jsonrpc: "2.0", id, error: { code: -32601, message: "Method not found" } }));
 }
 
 async function examples(res) {
@@ -145,8 +350,10 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === "/healthz" && req.method === "GET") return respond(res, 200, JSON.stringify({ status: "ok" }));
   if (pathname === "/api/analyze" && req.method === "POST") return analyzeRoute(req, res);
+  if (pathname === "/mcp" && req.method === "POST") return mcpRoute(req, res);
   if (req.method !== "GET" && req.method !== "HEAD") return respond(res, 405, "Method not allowed", "text/plain; charset=utf-8");
   if (pathname === "/api/examples" && req.method === "GET") return examples(res);
+  if (pathname === "/api/threats" && req.method === "GET") return threatsRoute(res);
 
   const file = files[pathname];
   if (!file) return respond(res, 404, "Not found", "text/plain; charset=utf-8");

@@ -69,7 +69,7 @@ function handleCode(value) {
     // Non-URL QR text is still analyzed below.
   }
   if (window.PrivacyLensApp) {
-    window.PrivacyLensApp.analyzeAndShow(value, "Scanned QR code", "SCANNED CODE");
+    window.PrivacyLensApp.analyzeAndShow(value, "Scanned QR code", "SCANNED CODE", "scan");
   }
 }
 

@@ -18,21 +18,23 @@
       <nav class="header-nav" aria-label="Page sections">
         <a href="#workspace">Examples</a>
         <a href="#qr-share">Share with a friend</a>
+        <a class="live-threat-btn" href="threats.html"><span class="pulse-red" aria-hidden="true"></span>Live threats</a>
       </nav>
     </div>
   </header>
 
-  <input id="file-upload" class="sr-only" type="file" accept=".txt,text/plain,image/*" aria-label="Upload a fictional text file">
+  <input id="file-upload" class="sr-only" type="file" accept=".txt,text/plain" aria-label="Upload a fictional text file">
 
   <main>
     <section class="hero wrap" aria-labelledby="page-title">
-      <p class="eyebrow">TEAM 07 / FICTIONAL PRIVACY DEMO</p>
+      <p class="eyebrow">TEAM 07 / PRODUCT DEMO</p>
       <h1 id="page-title">Understand privacy text before you act</h1>
-      <p class="intro-copy">Upload a fictional file or scan with your camera to check whether a text looks like a suspicious message, a privacy notice, a breach notice, or no issue spotted.</p>
+      <p class="intro-copy">Upload a fictional <code>.txt</code> file or scan with your camera to see what it means for your data, what to do now, and what to keep an eye on.</p>
       <div class="hero-actions">
-        <button type="button" class="btn-primary" id="hero-upload">Upload file</button>
+        <button type="button" class="btn-primary" id="hero-upload">Upload file (.txt)</button>
         <button type="button" class="btn-outline" id="hero-scan">Scan</button>
       </div>
+      <p class="upload-note">Images coming soon &mdash; upload fictional <code>.txt</code> files or scan QR codes now.</p>
       <div class="notice"><strong>Fictional examples only.</strong> Do not upload or scan real personal information or real documents. Not legal advice.</div>
     </section>
 
@@ -40,20 +42,19 @@
       <div class="app-frame">
         <div class="frame-bar" aria-hidden="true">
           <div class="frame-dots"><span></span><span></span><span></span></div>
-          <div class="frame-title">PrivacyLens Workspace &mdash; Fictional Demo</div>
+          <div class="frame-title">PrivacyLens Workspace &mdash; Product Demo</div>
           <div class="frame-meta">Team 07</div>
         </div>
         <div class="workspace">
-          <aside class="examples" id="examples" aria-label="Fictional examples">
+          <aside class="examples" id="examples" aria-label="Examples">
             <div class="rail-heading">
               <h2>Examples</h2>
               <p><span id="data-status" role="status">Using local examples.</span></p>
             </div>
-            <div class="sample-buttons" role="group" aria-label="Fictional examples">
+            <div class="sample-buttons" role="group" aria-label="Examples">
               <button type="button" class="sample-button" data-sample="scam" aria-pressed="false" aria-controls="results"><span><strong>Suspicious message</strong><small>A message asking for information</small></span><span class="sample-arrow" aria-hidden="true">&nearr;</span></button>
-              <button type="button" class="sample-button" data-sample="notice" aria-pressed="false" aria-controls="results"><span><strong>Privacy notice</strong><small>A library card sign-up</small></span><span class="sample-arrow" aria-hidden="true">&nearr;</span></button>
+              <button type="button" class="sample-button" data-sample="notice" aria-pressed="false" aria-controls="results"><span><strong>Privacy notice</strong><small>An online store sign-up</small></span><span class="sample-arrow" aria-hidden="true">&nearr;</span></button>
               <button type="button" class="sample-button" data-sample="breach" aria-pressed="false" aria-controls="results"><span><strong>Breach notice</strong><small>A notice about exposed data</small></span><span class="sample-arrow" aria-hidden="true">&nearr;</span></button>
-              <button type="button" class="sample-button" data-sample="normal" aria-pressed="false" aria-controls="results"><span><strong>No issue spotted</strong><small>A routine book-hold reminder</small></span><span class="sample-arrow" aria-hidden="true">&nearr;</span></button>
             </div>
           </aside>
 
@@ -73,30 +74,66 @@
             <div class="empty-state" id="empty-state">
               <p class="empty-kicker">READY TO CHECK</p>
               <h3>Upload a fictional file, scan a code, or choose an example</h3>
-              <p id="action-status" role="status">Your analysis will appear here as soon as you upload a fictional <code>.txt</code> file, scan with the camera, or select one of the examples.</p>
+              <p id="action-status" role="status">Your reviewed result will appear here as soon as you upload a fictional <code>.txt</code> file, scan with the camera, or select one of the three examples.</p>
             </div>
 
             <div class="results" id="results" hidden>
-              <div class="result-card" aria-live="polite" aria-atomic="true">
+              <div class="result-card" id="result-card" aria-live="polite" aria-atomic="true">
                 <div class="result-top">
-                  <span class="badge" id="result-type"></span>
+                  <div class="pill-group">
+                    <span class="risk-pill" id="risk-pill"></span>
+                    <span class="badge" id="result-type"></span>
+                  </div>
                   <span class="demo-label"><span class="dot"></span> <span id="result-mode">PREPARED DEMO</span></span>
                 </div>
+
+                <div class="agent-review" id="agent-review" aria-label="MCP Agent Orchestrator and Reviewer status">
+                  <div class="review-line">
+                    <span class="review-pipeline" id="review-pipeline">Orchestrator &rarr; Reviewer</span>
+                    <span class="review-approval" id="review-approval">Approved</span>
+                    <span class="review-confidence" id="review-confidence">Confidence: High</span>
+                  </div>
+                  <p class="review-checks" id="review-checks"></p>
+                </div>
+
                 <h3 id="result-title"></h3>
                 <p class="summary" id="result-summary"></p>
+
                 <div class="divider"></div>
-                <h4>What the text says</h4>
-                <ul class="findings" id="findings"></ul>
-                <div class="divider"></div>
-                <h4>Worth noticing</h4>
-                <p class="noticing" id="noticing"></p>
-                <p class="result-footnote" id="result-footnote">Check the source text for yourself. Not legal advice.</p>
+                <div class="four-part">
+                  <div class="part-block">
+                    <h4>1. What you uploaded</h4>
+                    <p id="part-uploaded"></p>
+                  </div>
+                  <div class="part-block">
+                    <h4 id="asking-heading">2. What it&rsquo;s asking</h4>
+                    <p id="part-asking"></p>
+                    <q class="asking-quote" id="part-asking-quote" hidden></q>
+                  </div>
+                  <div class="part-block">
+                    <h4>Quoted evidence</h4>
+                    <ul class="findings" id="findings"></ul>
+                    <p class="noticing" id="noticing"></p>
+                  </div>
+                  <div class="part-block">
+                    <h4>3. Do now</h4>
+                    <ol class="action-list" id="do-now"></ol>
+                  </div>
+                  <div class="part-block">
+                    <h4>4. Keep an eye on</h4>
+                    <ol class="action-list" id="keep-eye-on"></ol>
+                  </div>
+                </div>
+
+                <div class="green-disclaimer" id="green-disclaimer" hidden></div>
+                <p class="result-footnote" id="result-footnote">Not legal advice &middot; Check the quotes yourself &middot; Nothing you upload is stored on our server.</p>
               </div>
               <a class="change-example" href="#examples">Choose another example</a>
               <div class="source-card">
-                <div class="card-label"><span id="source-label">FICTIONAL SOURCE TEXT</span> <span id="source-index"></span></div>
+                <div class="card-label"><span id="source-label">SOURCE TEXT &mdash; SAMPLE</span> <span id="source-index"></span></div>
                 <h3 id="source-title"></h3>
                 <p id="source-text"></p>
+                <p class="source-note" id="source-note">Sample, not a real document.</p>
               </div>
             </div>
           </div>

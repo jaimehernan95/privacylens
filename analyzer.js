@@ -4,6 +4,45 @@
 }(typeof globalThis !== "undefined" ? globalThis : this, function () {
   const MAX_LENGTH = 12000;
 
+  const GREEN_DISCLAIMER =
+    "Low risk based on the patterns this tool knows today. This is not legal advice and doesn't confirm the message or document is safe. If something feels off, contact the organization using a phone number or website you already trust.";
+
+  const LINK_RE = /(https?:\/\/\S+|www\.\S+|\b[a-z0-9-]+(?:\.|\[\.\]|\(\.\))(?:com|ca|net|org|info|top|xyz|shop|online|site|app)(?:\/\S*)?)/i;
+  const LOOKALIKE_RE = /\b(usps|canadapost|purolator|fedex|ups|dhl|amazon|cra|servicecanada|interac)[a-z]*-[a-z0-9-]+(?:\.|\[\.\]|\(\.\))[a-z]{2,}\b/i;
+  const DELIVERY_RE = /\b(could not be delivered|delivery attempt|missed delivery|reschedule|redeliver|customs fee|package is on hold|update your address)\b/i;
+  const URGENCY_RE = /\b(immediately|within 24 hours|within \d+ hours|suspended today|final notice|urgent action|act now|expires today|to avoid return|last chance|today only|will be returned)\b/i;
+  const THREAT_RE = /\b(warrant|arrest|legal action|account will be suspended|avoid interruption|penalty|frozen)\b/i;
+  const PAY_OR_CLICK_RE = /\b(click the link|gift card|e-transfer|pay a fee|delivery fee|verify your account|reply immediately)\b/i;
+  const BREACH_INCIDENT_RE = /\b(unauthorized access|data breach|security incident|cyberattack|ransomware|compromised)\b/i;
+  const BREACH_EXPOSED_RE = /\b(may have been exposed|were exposed|was exposed|potentially exposed|impacted records|data was taken|confirmed.*exposed)\b/i;
+  const NOTICE_COLLECT_RE = /\b(collects? your|collection, use|personal information|privacy notice|privacy policy|terms and conditions|cardholder acknowledges|creating an account or completing a purchase)\b/i;
+  const NOTICE_SHARE_RE = /\b(share information with|third-party|service providers|disclos(?:e|ure) to|marketing partners|payment processors|delivery partners)\b/i;
+  const NOTICE_SAFEGUARD_RE = /\b(appropriate safeguards|commercially reasonable safeguards|reasonable safeguards|protect your information|security measures)\b/i;
+  const MUNICIPAL_RE = /\b(library|city|town|municipality|region|school board|transit|police)\b/i;
+
+  function cleanInput(rawText) {
+    let text = String(rawText || "").replace(/^\uFEFF/, "").trim();
+    if ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("\u201C") && text.endsWith("\u201D"))) {
+      text = text.slice(1, -1).trim();
+    }
+    return text;
+  }
+
+  function norm(s) {
+    return String(s || "")
+      .toLowerCase()
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function quoteExists(input, quote) {
+    const q = norm(quote);
+    if (!q) return false;
+    return norm(input).includes(q);
+  }
+
   function findQuote(text, pattern) {
     const match = text.match(pattern);
     if (!match || !match[0]) return null;
@@ -14,142 +53,365 @@
     if (nl !== -1 && (end === -1 || nl < end)) end = nl;
     if (end === -1) end = text.length;
     const sentence = text.slice(start, end).trim();
-    if (sentence.length > 0 && sentence.length <= 160 && text.includes(sentence)) return sentence;
+    if (sentence.length > 0 && sentence.length <= 165 && quoteExists(text, sentence)) return sentence;
     const snippet = match[0].trim();
-    return snippet && text.includes(snippet) ? snippet : null;
+    return snippet && quoteExists(text, snippet) ? snippet : null;
   }
 
   function addUnique(list, label, quote, text) {
-    if (!quote || !text.includes(quote)) return;
-    if (list.some(item => item[0] === label && item[1] === quote)) return;
+    if (!quote || !quoteExists(text, quote)) return;
+    if (list.some(item => item[0] === label && norm(item[1]) === norm(quote))) return;
     list.push([label, quote]);
   }
 
-  function analyzeText(rawText) {
-    const text = String(rawText || "").replace(/^\uFEFF/, "").trim();
+  function extractOrganization(text) {
+    const prefix = text.match(/^(?:fictional (?:message|notice):\s*)?([A-Z][A-Za-z0-9&' -]{1,36}):/);
+    if (prefix) return prefix[1].trim();
+    const named = text.match(/\b(Larkfield Market|Lakeside Public Library|Service Canada|Canada Post|USPS|Purolator|FedEx|UPS|DHL|CRA)\b/i);
+    if (named) return named[1];
+    const consentTo = text.match(/consent to ([A-Z][A-Za-z0-9&' -]{2,36})'s/i);
+    if (consentTo) return consentTo[1].trim();
+    const fromOrg = text.match(/\bfrom ([A-Z][A-Za-z0-9&' -]{2,32}?)(?:[.,;:]|\s+is\b|\s+that\b)/);
+    if (fromOrg) return fromOrg[1].trim();
+    return null;
+  }
+
+  function buildActions(category, dataTypes, text, organization, missingItems) {
+    const doNow = [];
+    const keepEyeOn = [];
+    const hasHigh = dataTypes.some(t => ["sin", "gov_id", "bank_info", "card_number", "password", "health_card"].includes(t));
+    const hasCardOrBank = dataTypes.includes("card_number") || dataTypes.includes("bank_info");
+    const hasSin = dataTypes.includes("sin");
+    const hasPassword = dataTypes.includes("password");
+    const hasMarketing = /\bmarketing partners|advertising partners|cookies\b/i.test(text);
+    const hasVagueSafeguards = /\b(appropriate|commercially reasonable) safeguards\b/i.test(text);
+    const isMunicipal = Boolean(organization && MUNICIPAL_RE.test(organization));
+
+    if (category === "suspicious_message") {
+      doNow.push("Don't click links or reply. Contact the organization using a website or phone number you already know.");
+      if (hasCardOrBank) doNow.push("If you already shared card or bank details, call the number on the back of your card to block and replace it.");
+      if (hasPassword) doNow.push("Change that password and any account where you reused it, and turn on two-step verification.");
+      if (hasSin) doNow.push("If you think someone is using your SIN, contact Service Canada: 1-866-274-6627.");
+
+      keepEyeOn.push("Report suspicious messages to the Canadian Anti-Fraud Centre (1-888-495-8501 or online), even if you didn't click.");
+      if (hasCardOrBank) {
+        keepEyeOn.push(organization
+          ? `Watch the card or account you used with ${organization} for unexpected charges over the next few months.`
+          : "Watch your bank and card statements for unexpected charges over the next few months.");
+      }
+      if (hasSin) keepEyeOn.push("Check your Equifax and TransUnion credit reports for accounts you didn't open.");
+      keepEyeOn.push("Watch for follow-up texts or calls that reference the same message.");
+    } else if (category === "breach_notice") {
+      if (hasSin || dataTypes.includes("gov_id") || hasCardOrBank) {
+        doNow.push("Ask both Equifax and TransUnion to place a fraud alert on your credit file (Ontario residents can also ask about a credit freeze).");
+      }
+      if (hasSin) doNow.push("If you think someone is using your SIN, contact Service Canada: 1-866-274-6627.");
+      if (hasPassword) doNow.push("Change that password and any other account where you reused it.");
+      if (!doNow.length) doNow.push("Confirm the notice directly on the organization's official website before sharing any additional details.");
+
+      keepEyeOn.push(organization
+        ? `Expect follow-up scam messages that mention the ${organization} incident. Real organizations won't ask for your password or SIN by text.`
+        : "Expect follow-up scam messages that mention the breach. Real organizations won't ask for your password or SIN by text.");
+      if (hasCardOrBank) {
+        keepEyeOn.push(organization
+          ? `Watch the card you used with ${organization} for charges you don't recognise over the next few months.`
+          : "Watch your bank and card statements for charges you don't recognise.");
+      }
+      if (hasSin || dataTypes.includes("gov_id")) keepEyeOn.push("Check your Equifax and TransUnion credit reports for unfamiliar accounts.");
+      if (hasHigh) keepEyeOn.push("You can report fraud concerns to the Canadian Anti-Fraud Centre: 1-888-495-8501.");
+      if (isMunicipal) {
+        keepEyeOn.push("For municipal bodies in Ontario, you can look into an access request under MFIPPA or contact the IPC Ontario.");
+      } else {
+        keepEyeOn.push("For businesses in Canada, you can ask what personal information they hold about you under PIPEDA or contact the Office of the Privacy Commissioner of Canada (OPC).");
+      }
+    } else if (category === "privacy_notice") {
+      if (hasCardOrBank || hasMarketing) {
+        doNow.push('Before you agree, untick "save my card" and marketing options if you do not want them. You can usually remove a saved card later in account settings.');
+      } else {
+        doNow.push("Check which fields are optional before submitting and keep a copy of the notice date.");
+      }
+
+      if (hasCardOrBank) {
+        keepEyeOn.push(organization
+          ? `Watch the card you used with ${organization} for charges you don't recognise over the next few months.`
+          : "Watch the card you saved for unexpected charges over the next few months.");
+      }
+      if (hasMarketing) {
+        keepEyeOn.push("Expect more marketing emails or texts. Unsubscribe from ones you didn't ask for; a real store won't ask for your password in a message.");
+      }
+      if (isMunicipal) {
+        keepEyeOn.push("For municipal bodies in Ontario, you can request access to personal information they hold under MFIPPA.");
+        if (missingItems.length || hasVagueSafeguards) keepEyeOn.push("If details are missing or unclear, you can raise questions with the organization's privacy office or IPC Ontario.");
+      } else {
+        keepEyeOn.push("For businesses in Canada, you can ask for a copy of the personal information they hold about you (PIPEDA) — they generally must reply within 30 days.");
+        if (missingItems.length || hasVagueSafeguards) keepEyeOn.push("Raise privacy questions with the business's privacy officer first; if unresolved, you can look into filing with the OPC.");
+      }
+    } else {
+      doNow.push("No urgent action was flagged by these demo rules. Read who sent the message before replying.");
+      keepEyeOn.push("Stay alert for unexpected follow-up links or requests for personal details.");
+    }
+
+    return { do_now: doNow, keep_an_eye_on: keepEyeOn };
+  }
+
+  function orchestrateRuleBased(rawText) {
+    const text = cleanInput(rawText);
     if (!text) return { error: "Please provide fictional text to check." };
     if (text.length > MAX_LENGTH) return { error: "Text is too long (limit is 12,000 characters)." };
 
+    const organization = extractOrganization(text);
     const findings = [];
-    const sensitivePatterns = [
-      ["Social Insurance Number mentioned", /\b(social insurance number|sin)\b/i],
-      ["Password or passcode mentioned", /\b(password|passcode|pin code|one-time code)\b/i],
-      ["Banking or card details mentioned", /\b(bank account|routing number|transit number|credit card|debit card|card number|cvv)\b/i],
-      ["Government ID or health card mentioned", /\b(passport|driver'?s licen[cs]e|health card|government id)\b/i],
-      ["Personal contact details mentioned", /\b(home address|residential address|date of birth|email address|electronic mail|phone number|your name)\b/i]
-    ];
-
-    const scamSignals = [
-      ["Urgent deadline or pressure", /\b(immediately|within \d+ hours|suspended today|final notice|urgent action|act now|expires today)\b/i],
-      ["Threat or penalty language", /\b(warrant|arrest|legal action|account will be suspended|avoid interruption|penalty|frozen)\b/i],
-      ["Link or payment request", /(https?:\/\/\S+|www\.\S+|\b(click the link|gift card|e-transfer|pay a fee|delivery fee|verify your account|reply immediately)\b)/i]
-    ];
-
-    const breachSignals = [
-      ["Security incident described", /\b(unauthorized access|data breach|security incident|cyberattack|ransomware|compromised)\b/i],
-      ["Possible or confirmed data exposure", /\b(may have been exposed|were exposed|was exposed|potentially exposed|impacted records|data was taken)\b/i]
-    ];
-
-    const noticeSignals = [
-      ["Data collection described", /\b(collects? your|collection, use|personal information|privacy notice|privacy policy|terms and conditions|cardholder acknowledges)\b/i],
-      ["Information sharing described", /\b(share information with|third-party|service providers|disclos(e|ure) to)\b/i],
-      ["Protection wording", /\b(appropriate safeguards|reasonable safeguards|protect your information|security measures)\b/i]
+    const dataTypes = [];
+    const sensitiveSpecs = [
+      ["sin", "Social Insurance Number mentioned", /\b(social insurance numbers?|sins?)\b/i],
+      ["password", "Password or passcode mentioned", /\b(passwords?|passcodes?|pin codes?|one-time codes?)\b/i],
+      ["card_number", "Payment card details mentioned", /\b(payment card(?: details)?|credit cards?|debit cards?|card numbers?|saved cards?|cvv)\b/i],
+      ["bank_info", "Banking details mentioned", /\b(bank accounts?|routing numbers?|transit numbers?)\b/i],
+      ["gov_id", "Government ID mentioned", /\b(passports?|driver'?s licen[cs]es?|government ids?)\b/i],
+      ["health_card", "Health card mentioned", /\b(health cards?)\b/i],
+      ["address", "Address mentioned", /\b(home address(?:es)?|residential address(?:es)?|shipping address(?:es)?|address(?:es)?)\b/i],
+      ["dob", "Date of birth mentioned", /\b(dates? of birth|dob)\b/i],
+      ["phone", "Phone number mentioned", /\b(telephone numbers?|phone numbers?)\b/i],
+      ["email", "Email address mentioned", /\b(email address(?:es)?|electronic mail|emails?)\b/i]
     ];
 
     const matchedSensitive = [];
-    for (const [label, regex] of sensitivePatterns) {
+    for (const [dtype, label, regex] of sensitiveSpecs) {
       const q = findQuote(text, regex);
-      if (q) matchedSensitive.push([label, q]);
+      if (q) {
+        dataTypes.push(dtype);
+        matchedSensitive.push([label, q]);
+      }
     }
 
-    const matchedScam = [];
-    for (const [label, regex] of scamSignals) {
-      const q = findQuote(text, regex);
-      if (q) matchedScam.push([label, q]);
-    }
+    const linkQuote = findQuote(text, LINK_RE);
+    const lookalikeQuote = findQuote(text, LOOKALIKE_RE);
+    const deliveryQuote = findQuote(text, DELIVERY_RE);
+    const urgencyQuote = findQuote(text, URGENCY_RE);
+    const threatQuote = findQuote(text, THREAT_RE);
+    const payClickQuote = findQuote(text, PAY_OR_CLICK_RE);
 
-    const matchedBreach = [];
-    for (const [label, regex] of breachSignals) {
-      const q = findQuote(text, regex);
-      if (q) matchedBreach.push([label, q]);
-    }
+    const breachIncidentQuote = findQuote(text, BREACH_INCIDENT_RE);
+    const breachExposedQuote = findQuote(text, BREACH_EXPOSED_RE);
 
-    const matchedNotice = [];
-    for (const [label, regex] of noticeSignals) {
-      const q = findQuote(text, regex);
-      if (q) matchedNotice.push([label, q]);
-    }
+    const noticeCollectQuote = findQuote(text, NOTICE_COLLECT_RE);
+    const noticeShareQuote = findQuote(text, NOTICE_SHARE_RE);
+    const noticeSafeguardQuote = findQuote(text, NOTICE_SAFEGUARD_RE);
 
+    const scamSignals = [];
+    if (lookalikeQuote) scamSignals.push(["Lookalike domain spotted", lookalikeQuote]);
+    if (linkQuote) scamSignals.push(["Link or web address", linkQuote]);
+    if (deliveryQuote) scamSignals.push(["Delivery pretext", deliveryQuote]);
+    if (urgencyQuote) scamSignals.push(["Urgent pressure", urgencyQuote]);
+    if (threatQuote) scamSignals.push(["Threat or penalty language", threatQuote]);
+    if (payClickQuote) scamSignals.push(["Action or payment request", payClickQuote]);
+
+    const highData = dataTypes.some(t => ["sin", "gov_id", "bank_info", "card_number", "password", "health_card"].includes(t));
     const hasLinkOnly = /^https?:\/\/\S+$/i.test(text);
 
-    if (matchedBreach.length > 0) {
-      for (const [l, q] of matchedBreach) addUnique(findings, l, q, text);
-      for (const [l, q] of matchedSensitive) addUnique(findings, l, q, text);
-      const missing = [];
-      if (!/\b(discovered|detected|learned on|identified on|date)\b/i.test(text)) missing.push("when the incident was discovered");
-      if (!/\b(confirmed|verified)\b/i.test(text) && /\bmay have\b/i.test(text)) missing.push("whether exposure is confirmed (it says 'may have')");
-      return {
-        category: "breach_notice",
-        type: "BREACH NOTICE",
-        resultTitle: "Possible data exposure described",
-        summary: "This text describes a security incident or possible exposure of personal information.",
-        findings,
-        noticing: missing.length
-          ? `This text does not clearly state ${missing.join(" or ")}. Check the quotes carefully and verify through official channels.`
-          : "Review which details are mentioned and follow up directly with the organization using a trusted contact method.",
-        mode: "rule_based"
-      };
+    // Decision rule (v2.1 C2)
+    let category = "no_issue";
+    let type = "NO ISSUE SPOTTED";
+    let riskLevel = "green";
+    let resultTitle = "No common privacy warning signs spotted";
+    let summary = "This text does not match common patterns for a suspicious request, privacy notice, or breach notice.";
+    let askingText = "No specific request for personal data, payment, or consent was spotted.";
+    let askingQuote = null;
+    let noticing = "No common warning signs were found by this demo check. Always verify who sent a message before replying.";
+    const missingItems = [];
+
+    if (breachIncidentQuote || breachExposedQuote) {
+      category = "breach_notice";
+      type = "BREACH NOTICE";
+      riskLevel = highData ? "red" : "yellow";
+      resultTitle = highData ? "Sensitive data may be exposed" : "Security incident notice";
+      summary = "This text describes a security incident or possible exposure of personal information.";
+      if (breachIncidentQuote) addUnique(findings, "Incident described", breachIncidentQuote, text);
+      if (breachExposedQuote) addUnique(findings, "Information potentially exposed", breachExposedQuote, text);
+      for (const [l, q] of matchedSensitive.slice(0, 3)) addUnique(findings, l, q, text);
+      askingText = breachExposedQuote
+        ? "Reports unauthorized access and potential exposure of personal records."
+        : "Reports a security incident affecting internal systems.";
+      askingQuote = breachExposedQuote || breachIncidentQuote;
+      if (!/\b(discovered|detected|learned on|identified on|on [A-Z][a-z]+ \d{1,2})\b/i.test(text)) missingItems.push("when the incident was discovered");
+      if (!/\bconfirmed\b/i.test(text) && /\bmay have\b/i.test(text)) missingItems.push("whether exposure is confirmed (it says 'may have')");
+      noticing = missingItems.length
+        ? `Not clearly stated: ${missingItems.join(" or ")}.`
+        : "Check which records are affected and verify directly through official channels.";
+    } else if (
+      lookalikeQuote ||
+      (linkQuote && (deliveryQuote || urgencyQuote || threatQuote || payClickQuote || matchedSensitive.length > 0)) ||
+      scamSignals.length >= 2 ||
+      (scamSignals.length >= 1 && matchedSensitive.length >= 1) ||
+      hasLinkOnly
+    ) {
+      category = "suspicious_message";
+      type = "SUSPICIOUS MESSAGE";
+      const strongScam = Boolean(
+        lookalikeQuote ||
+        (linkQuote && (deliveryQuote || urgencyQuote || threatQuote || payClickQuote || matchedSensitive.length > 0)) ||
+        highData
+      );
+      riskLevel = strongScam ? "red" : "yellow";
+      resultTitle = deliveryQuote
+        ? "Suspicious delivery message"
+        : hasLinkOnly
+          ? "Unverified link found"
+          : "Signs of pressure or a sensitive request";
+      summary = deliveryQuote
+        ? "This message uses a delivery problem and urgency to steer the reader toward an unverified link."
+        : "This text shows signs often seen in suspicious messages, such as urgency, a link, or a request for sensitive details.";
+      for (const [l, q] of scamSignals) addUnique(findings, l, q, text);
+      for (const [l, q] of matchedSensitive.slice(0, 3)) addUnique(findings, l, q, text);
+      askingText = deliveryQuote && linkQuote
+        ? "Asks you to open a link to reschedule a delivery under time pressure."
+        : highData
+          ? "Asks you to reply or act urgently involving sensitive personal details."
+          : "Asks you to open an unverified link or respond quickly.";
+      askingQuote = lookalikeQuote || linkQuote || payClickQuote || urgencyQuote || matchedSensitive[0]?.[1] || null;
+      noticing = "Check the sender independently using an official website or phone number you already trust.";
+    } else if ((noticeCollectQuote && (noticeShareQuote || noticeSafeguardQuote || matchedSensitive.length > 0)) || (noticeShareQuote && matchedSensitive.length > 0)) {
+      category = "privacy_notice";
+      type = "PRIVACY NOTICE";
+      if (!/\b(retain|retention|kept for|keep your|delete|destroy|years|months)\b/i.test(text)) missingItems.push("how long data is kept");
+      const hasVague = /\b(appropriate|commercially reasonable) safeguards\b/i.test(text);
+      const hasMarketing = /\bmarketing partners|advertising partners|cookies\b/i.test(text);
+      riskLevel = (missingItems.length || hasVague || highData || hasMarketing) ? "yellow" : "green";
+      resultTitle = "How information is collected and shared";
+      summary = "This text describes personal information collected and shared under a privacy notice or sign-up agreement.";
+      if (noticeCollectQuote) addUnique(findings, "Information collected", noticeCollectQuote, text);
+      if (noticeShareQuote) addUnique(findings, "Information shared with", noticeShareQuote, text);
+      if (noticeSafeguardQuote) addUnique(findings, "Protection wording", noticeSafeguardQuote, text);
+      for (const [l, q] of matchedSensitive.slice(0, 3)) addUnique(findings, l, q, text);
+      askingText = hasCardOrBank(dataTypes) || hasMarketing
+        ? "Asks you to agree to data collection, optional saved payment details, and sharing with partners."
+        : "Asks you to consent to the collection and sharing of personal information.";
+      askingQuote = noticeCollectQuote || noticeShareQuote || matchedSensitive[0]?.[1] || null;
+      const notes = [...missingItems];
+      if (hasVague) notes.push("what the safeguard wording specifically covers");
+      noticing = notes.length
+        ? `Not clearly stated: ${notes.join(" or ")}.`
+        : "Check who receives your data and how you can opt out.";
+    } else {
+      const preview = text.length <= 140 ? text : text.slice(0, 140).trim();
+      addUnique(findings, "Text reviewed", preview, text);
+      for (const [l, q] of matchedSensitive.slice(0, 2)) addUnique(findings, l, q, text);
+      askingQuote = preview;
     }
 
-    if (matchedScam.length >= 2 || (matchedScam.length >= 1 && matchedSensitive.length >= 1) || hasLinkOnly) {
-      for (const [l, q] of matchedSensitive) addUnique(findings, l, q, text);
-      for (const [l, q] of matchedScam) addUnique(findings, l, q, text);
-      if (hasLinkOnly) addUnique(findings, "Web address scanned", text, text);
-      return {
-        category: "suspicious_message",
-        type: "SUSPICIOUS MESSAGE",
-        resultTitle: hasLinkOnly ? "Unverified link found" : "Signs of pressure or a sensitive request",
-        summary: hasLinkOnly
-          ? "This scan contains a web address. Review the domain carefully before visiting it."
-          : "This text shows signs often seen in suspicious messages, such as urgency, a link, or a request for sensitive details.",
-        findings,
-        noticing: "Avoid clicking links or replying directly. If you think this might be from a real organization, look up their official website or phone number yourself. This demo check cannot confirm whether a real message is safe.",
-        mode: "rule_based"
-      };
-    }
-
-    if (matchedNotice.length >= 2 || (matchedNotice.length >= 1 && matchedSensitive.length >= 1)) {
-      for (const [l, q] of matchedNotice) addUnique(findings, l, q, text);
-      for (const [l, q] of matchedSensitive) addUnique(findings, l, q, text);
-      const missing = [];
-      if (!/\b(retain|retention|kept for|keep your|delete|destroy|years|months)\b/i.test(text)) missing.push("how long information is kept");
-      if (/\bappropriate safeguards\b/i.test(text)) missing.push("what 'appropriate safeguards' specifically means");
-      return {
-        category: "privacy_notice",
-        type: "PRIVACY NOTICE",
-        resultTitle: "How information is collected and shared",
-        summary: "This text reads like a privacy notice or terms describing how personal information is collected or shared.",
-        findings,
-        noticing: missing.length
-          ? `This text does not clearly explain ${missing.join(" or ")}.`
-          : "Check who your information is shared with and how you can ask questions or update your preferences.",
-        mode: "rule_based"
-      };
-    }
-
-    const preview = text.length <= 140 ? text : text.slice(0, 140).trim();
-    addUnique(findings, "Text reviewed", preview, text);
-    for (const [l, q] of matchedSensitive) addUnique(findings, l, q, text);
+    const actions = buildActions(category, dataTypes, text, organization, missingItems);
+    const typeHuman = category === "suspicious_message"
+      ? "message"
+      : category === "privacy_notice"
+        ? "privacy notice"
+        : category === "breach_notice"
+          ? "breach notice"
+          : "text";
 
     return {
-      category: "no_issue",
-      type: "NO ISSUE SPOTTED",
-      resultTitle: "No common privacy warning signs spotted",
-      summary: "This text does not match common patterns for a suspicious request, privacy policy, or breach notice.",
+      category,
+      type,
+      risk_level: riskLevel,
+      organization,
+      uploaded: organization
+        ? `A ${typeHuman} that says it's from ${organization}`
+        : `A ${typeHuman} (organization not named)`,
+      asking: { text: askingText, source_quote: askingQuote },
+      resultTitle,
+      summary,
       findings,
-      noticing: "No common warning signs were found by this demo check, but automated checks can miss context. Always review who sent a message before replying or sharing personal details.",
+      noticing,
+      do_now: actions.do_now,
+      keep_an_eye_on: actions.keep_an_eye_on,
+      disclaimer: riskLevel === "green" ? GREEN_DISCLAIMER : null,
       mode: "rule_based"
     };
+  }
+
+  function hasCardOrBank(dataTypes) {
+    return dataTypes.includes("card_number") || dataTypes.includes("bank_info");
+  }
+
+  // Stage 2: Independent Reviewer Agent (audits quotes, guardrails, computes confidence & approval)
+  function reviewDraft(draft, inputText) {
+    const text = cleanInput(inputText);
+    if (!draft || draft.error) return draft;
+
+    const rawFindings = Array.isArray(draft.findings) ? draft.findings : [];
+    const verifiedFindings = [];
+    let droppedQuotes = 0;
+
+    for (const item of rawFindings) {
+      if (
+        Array.isArray(item) &&
+        item.length === 2 &&
+        typeof item[0] === "string" && item[0].trim() &&
+        typeof item[1] === "string" && item[1].trim() &&
+        quoteExists(text, item[1])
+      ) {
+        verifiedFindings.push([item[0].trim(), item[1].trim()]);
+      } else {
+        droppedQuotes += 1;
+      }
+    }
+
+    let askingQuote = draft.asking?.source_quote || null;
+    if (askingQuote && !quoteExists(text, askingQuote)) {
+      askingQuote = null;
+      droppedQuotes += 1;
+    }
+
+    // Policy check: never claim "guaranteed safe" or legal advice
+    const combinedText = `${draft.resultTitle || ""} ${draft.summary || ""} ${draft.noticing || ""}`;
+    const forbiddenClaim = /\b(100% safe|guaranteed safe|this is legal advice|legally binding verdict)\b/i.test(combinedText);
+
+    const riskLevel = ["red", "yellow", "green"].includes(draft.risk_level) ? draft.risk_level : "yellow";
+    const disclaimer = riskLevel === "green" ? (draft.disclaimer || GREEN_DISCLAIMER) : null;
+
+    // Transparent, deterministic confidence calculation
+    const totalQuotes = verifiedFindings.length + droppedQuotes;
+    const quoteRatio = totalQuotes > 0 ? verifiedFindings.length / totalQuotes : 0.6;
+    let score = draft.mode === "live_ai" ? 84 : 78;
+    if (verifiedFindings.length >= 2) score += 8;
+    if (verifiedFindings.length >= 3) score += 4;
+    score -= droppedQuotes * 14;
+    if (draft.category === "no_issue") score = Math.min(score, 76);
+    if (forbiddenClaim) score -= 30;
+    score = Math.max(40, Math.min(96, Math.round(score * (0.75 + 0.25 * quoteRatio))));
+
+    const confidenceLabel = score >= 85 ? "High" : score >= 70 ? "Medium" : "Low";
+    let approval = "Approved";
+    if (forbiddenClaim || verifiedFindings.length === 0) approval = "Needs human review";
+    else if (droppedQuotes > 0) approval = "Approved with edits";
+
+    return {
+      ...draft,
+      risk_level: riskLevel,
+      asking: { text: draft.asking?.text || draft.summary, source_quote: askingQuote },
+      findings: verifiedFindings,
+      disclaimer,
+      unverified_count: droppedQuotes,
+      review: {
+        orchestrator: draft.mode === "live_ai" ? "Live AI Orchestrator" : "Rule-Based Orchestrator",
+        reviewer: "Policy & Quote Reviewer",
+        status: approval,
+        confidence_score: score,
+        confidence_label: confidenceLabel,
+        quotes_verified: verifiedFindings.length,
+        quotes_dropped: droppedQuotes,
+        checks: [
+          `Quotes verified: ${verifiedFindings.length}/${totalQuotes || verifiedFindings.length}`,
+          forbiddenClaim ? "Flagged wording needs manual review" : "No legal-advice or 'safe' verdict wording",
+          riskLevel === "green" ? "Green disclaimer attached" : "Fixed-table recommendations attached"
+        ]
+      }
+    };
+  }
+
+  function analyzeText(rawText) {
+    const draft = orchestrateRuleBased(rawText);
+    if (draft.error) return draft;
+    return reviewDraft(draft, rawText);
   }
 
   function validateAiOutput(ai, inputText) {
@@ -164,33 +426,34 @@
     if (typeof ai.resultTitle !== "string" || !ai.resultTitle.trim()) return null;
     if (typeof ai.summary !== "string" || !ai.summary.trim()) return null;
     if (typeof ai.noticing !== "string" || !ai.noticing.trim()) return null;
-    const rawFindings = Array.isArray(ai.findings) ? ai.findings : [];
-    const verified = [];
-    let dropped = 0;
-    for (const item of rawFindings) {
-      if (
-        Array.isArray(item) &&
-        item.length === 2 &&
-        typeof item[0] === "string" && item[0].trim() &&
-        typeof item[1] === "string" && item[1].trim() &&
-        inputText.includes(item[1].trim())
-      ) {
-        verified.push([item[0].trim(), item[1].trim()]);
-      } else {
-        dropped += 1;
-      }
-    }
-    return {
+
+    // Combine AI extraction with deterministic code rules for risk_level and fixed actions
+    const fallback = orchestrateRuleBased(inputText);
+    const merged = {
+      ...fallback,
       category: ai.category,
       type: allowed[ai.category],
+      organization: typeof ai.organization === "string" && ai.organization.trim() ? ai.organization.trim() : fallback.organization,
       resultTitle: ai.resultTitle.trim(),
       summary: ai.summary.trim(),
-      findings: verified,
       noticing: ai.noticing.trim(),
-      unverifiedCount: dropped,
+      asking: {
+        text: typeof ai.asking?.text === "string" && ai.asking.text.trim() ? ai.asking.text.trim() : fallback.asking.text,
+        source_quote: typeof ai.asking?.source_quote === "string" ? ai.asking.source_quote.trim() : fallback.asking.source_quote
+      },
+      findings: Array.isArray(ai.findings) && ai.findings.length ? ai.findings : fallback.findings,
       mode: "live_ai"
     };
+    return reviewDraft(merged, inputText);
   }
 
-  return { MAX_LENGTH, analyzeText, validateAiOutput };
+  return {
+    MAX_LENGTH,
+    GREEN_DISCLAIMER,
+    cleanInput,
+    orchestrateRuleBased,
+    reviewDraft,
+    analyzeText,
+    validateAiOutput
+  };
 }));
