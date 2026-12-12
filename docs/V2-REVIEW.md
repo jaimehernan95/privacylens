@@ -9,13 +9,14 @@ This review compares the team's supplied v2 build kit with the prototype. It is 
 | Shorter statement and easier phone navigation | **Partial:** the local prototype has a shorter headline, compact example buttons, and shows the result before the source on smaller screens. The full three-panel design and mobile drawer are not built. |
 | Phone and tablet layout | **Partial:** the local layout was checked at simulated widths of 375, 768, 1024, and 1366 pixels with no horizontal overflow. A physical-device test is still needed. |
 | Readable labels and tap targets | **Partial:** the small status labels and demo controls were enlarged; a complete accessibility audit is still needed. |
-| QR sharing | **Partial:** the existing QR code shares the page address. It has not been moved into a share menu; the QR scanner remains available. |
+| QR sharing | **Partial:** the QR code and share controls share the page address. A device's native share sheet may offer social apps. The QR scanner remains available. |
+| Sample file upload | **Partial:** `.txt` files matching the three prepared fictional samples can be selected and recognized locally. Arbitrary text, images, and OCR are not supported. |
 | Fictional examples and prepared answers | **Partial:** three examples work with local fallback and optional Supabase reads. Four new samples, grouped categories, and a follow-up comparison are not built. |
 | Matching the real stack | **Yes:** the current app uses plain HTML/CSS/JavaScript and a Node server, not Next.js. |
 
 ## Not implemented
 
-Text input, file or image uploads, photo-to-text, AI analysis, `/api/analyze`, the proposed result-card actions, document history and comparisons, additional grouped examples, social sharing, and the full three-panel layout. Do not present the v2 screenshots, diagrams, claims, or proposed features as the current application.
+Arbitrary text input or analysis, image uploads, photo-to-text, AI analysis, `/api/analyze`, the proposed result-card actions, document history and comparisons, additional grouped examples, direct social integrations, and the full three-panel layout. Do not present the v2 screenshots, diagrams, claims, or proposed features as the current application.
 
 ## Points to resolve before more building
 

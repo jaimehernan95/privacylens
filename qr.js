@@ -1,24 +1,32 @@
-// Generate and scan locally; never send camera frames or decoded values to a server.
+// Generate and scan locally; never send camera frames to a server.
 const shareCode = document.getElementById("share-code");
 const shareStatus = document.getElementById("share-status");
-const startScan = document.getElementById("start-scan");
+const scannerPanel = document.getElementById("qr-scanner");
 const stopScan = document.getElementById("stop-scan");
 const scanVideo = document.getElementById("scan-video");
 const scanCanvas = document.getElementById("scan-canvas");
 const scanStatus = document.getElementById("scan-status");
 const scanLink = document.getElementById("scan-link");
+const sharePage = document.getElementById("share-page");
+const copyPage = document.getElementById("copy-page");
+const heroScan = document.getElementById("hero-scan");
+const headerScan = document.getElementById("header-scan");
 let cameraStream = null;
 let scanFrame = null;
 let scanSession = 0;
 
-function showShareCode() {
+function shareAddress() {
   const url = new URL(window.location.href);
-  if (url.protocol !== "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
-    shareStatus.textContent = "The QR code will appear after this page is hosted at an HTTPS address accessible to the other device.";
+  if (url.protocol !== "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return null;
+  return url.origin + url.pathname;
+}
+
+function showShareCode() {
+  const address = shareAddress();
+  if (!address) {
+    shareStatus.textContent = "The QR code appears when this site is opened at its HTTPS address.";
     return;
   }
-  // Do not include query parameters or fragments, which could contain sensitive information.
-  const address = url.origin + url.pathname;
   try {
     const code = qrcode(0, "M");
     code.addData(address);
@@ -34,7 +42,7 @@ function showShareCode() {
   }
 }
 
-function stopCamera(message = "Camera stopped.") {
+function stopCamera(message = "Camera stopped.", hidePanel = false) {
   scanSession += 1;
   if (scanFrame !== null) cancelAnimationFrame(scanFrame);
   scanFrame = null;
@@ -42,26 +50,27 @@ function stopCamera(message = "Camera stopped.") {
   cameraStream = null;
   scanVideo.srcObject = null;
   scanVideo.hidden = true;
-  startScan.hidden = false;
-  startScan.disabled = false;
-  stopScan.hidden = true;
   scanStatus.textContent = message;
+  if (hidePanel) scannerPanel.hidden = true;
 }
 
 function handleCode(value) {
-  stopCamera();
+  stopCamera("Scan complete. Review the analysis below.");
   scanLink.hidden = true;
   scanLink.removeAttribute("href");
   scanLink.textContent = "";
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) throw new Error("Unsupported address");
-    scanStatus.textContent = "QR code found. Check that you trust this address before opening it:";
-    scanLink.href = url.href;
-    scanLink.textContent = url.href;
-    scanLink.hidden = false;
+    if (url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash) {
+      scanLink.href = url.href;
+      scanLink.textContent = `Scanned link (review before opening): ${url.href}`;
+      scanLink.hidden = false;
+    }
   } catch (error) {
-    scanStatus.textContent = "This demo only opens HTTPS website addresses without login details, query parameters, or fragments. Nothing was opened.";
+    // Non-URL QR text is still analyzed below.
+  }
+  if (window.PrivacyLensApp) {
+    window.PrivacyLensApp.analyzeAndShow(value, "Scanned QR code", "SCANNED CODE");
   }
 }
 
@@ -83,17 +92,22 @@ function scanVideoFrame(session) {
   scanFrame = requestAnimationFrame(() => scanVideoFrame(session));
 }
 
-startScan.addEventListener("click", async () => {
+async function openCameraScanner() {
+  scannerPanel.hidden = false;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  scannerPanel.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+
   scanLink.hidden = true;
   scanLink.removeAttribute("href");
   scanLink.textContent = "";
+
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     scanStatus.textContent = "Camera access needs HTTPS or localhost and a browser that supports camera access.";
     return;
   }
+
+  stopCamera("Starting camera…", false);
   const session = ++scanSession;
-  startScan.disabled = true;
-  stopScan.hidden = false;
   scanStatus.textContent = "Allow camera access when your browser asks. Point the camera at a QR code.";
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
@@ -106,17 +120,54 @@ startScan.addEventListener("click", async () => {
     scanVideo.hidden = false;
     await scanVideo.play();
     if (session !== scanSession) return;
-    startScan.hidden = true;
-    scanStatus.textContent = "Camera is on. Point it at a QR code; it will stop after a scan.";
+    scanStatus.textContent = "Camera is on. Point it at a QR code; it stops automatically after a scan.";
     scanVideoFrame(session);
   } catch (error) {
-    if (session === scanSession) stopCamera("Could not start the camera. Check browser permissions, camera availability, and workplace policies.");
+    if (session === scanSession) {
+      stopCamera("Could not start the camera. Check browser permissions, camera availability, and workplace policies.", false);
+    }
+  }
+}
+
+heroScan.addEventListener("click", openCameraScanner);
+headerScan.addEventListener("click", openCameraScanner);
+stopScan.addEventListener("click", () => stopCamera("Camera stopped.", true));
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && cameraStream) stopCamera("Camera stopped because the page was hidden.", false);
+});
+window.addEventListener("pagehide", () => stopCamera("Camera stopped.", false));
+
+sharePage.addEventListener("click", async () => {
+  const url = shareAddress();
+  if (!url) {
+    shareStatus.textContent = "Open the deployed HTTPS site to share it with another device.";
+    return;
+  }
+  if (!navigator.share) {
+    shareStatus.textContent = "This browser has no share menu. Use Copy link instead.";
+    return;
+  }
+  try {
+    await navigator.share({ title: "PrivacyLens", text: "Explore fictional privacy examples with PrivacyLens.", url });
+    shareStatus.textContent = "Share menu closed. Your device controls where the link is shared.";
+  } catch (error) {
+    if (error.name !== "AbortError") shareStatus.textContent = "Could not open the share menu. Try Copy link instead.";
   }
 });
 
-stopScan.addEventListener("click", () => stopCamera());
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden && (cameraStream || startScan.disabled)) stopCamera("Camera stopped because the page was hidden.");
+copyPage.addEventListener("click", async () => {
+  const url = shareAddress();
+  if (!url) {
+    shareStatus.textContent = "Open the deployed HTTPS site to copy its address.";
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    shareStatus.textContent = "Page link copied. You can choose where to share it.";
+  } catch (error) {
+    shareStatus.textContent = `Could not copy automatically. Copy this address: ${url}`;
+  }
 });
-window.addEventListener("pagehide", () => stopCamera());
+
 showShareCode();

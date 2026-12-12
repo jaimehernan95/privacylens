@@ -3,72 +3,125 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PrivacyLens — explore a fictional example</title>
+  <title>PrivacyLens — explore privacy text in plain language</title>
   <link rel="stylesheet" href="style.css">
   <script src="vendor/qrcode-generator.js" defer></script>
   <script src="vendor/jsQR.js" defer></script>
+  <script src="analyzer.js" defer></script>
   <script src="script.js" defer></script>
   <script src="qr.js" defer></script>
 </head>
 <body>
   <header class="site-header">
-    <div class="wrap header-inner"><a class="brand" href="./">Privacy<span>Lens</span></a><span class="header-label">TEAM 07 / DEMO</span></div>
+    <div class="wrap header-inner">
+      <a class="brand" href="./">Privacy<span>Lens</span></a>
+      <nav class="header-nav" aria-label="Page sections">
+        <a href="#workspace">Examples</a>
+        <a href="#qr-share">Share with a friend</a>
+      </nav>
+      <div class="header-actions">
+        <button type="button" class="btn-outline btn-sm" id="header-scan">Scan</button>
+        <button type="button" class="btn-primary btn-sm" id="header-upload">Upload file</button>
+      </div>
+    </div>
   </header>
-  <main class="wrap">
-    <section class="intro" aria-labelledby="page-title">
-      <p class="eyebrow">PRIVACYLENS / FICTIONAL DEMO</p>
-      <h1 id="page-title">Explore privacy in plain language.</h1>
-      <p class="intro-copy">Choose an example to see what it says about personal information.</p>
-      <div class="notice"><strong>Fictional examples only.</strong> Do not enter real personal information or real documents. This demo does not provide legal advice.</div>
+
+  <input id="file-upload" class="sr-only" type="file" accept=".txt,text/plain,image/*" aria-label="Upload a fictional text file">
+
+  <main>
+    <section class="hero wrap" aria-labelledby="page-title">
+      <p class="eyebrow">TEAM 07 / FICTIONAL PRIVACY DEMO</p>
+      <h1 id="page-title">Understand privacy text before you act</h1>
+      <p class="intro-copy">Upload a fictional file or scan with your camera to check whether a text looks like a suspicious message, a privacy notice, a breach notice, or no issue spotted.</p>
+      <div class="hero-actions">
+        <button type="button" class="btn-primary" id="hero-upload">Upload file</button>
+        <button type="button" class="btn-outline" id="hero-scan">Scan</button>
+      </div>
+      <div class="notice"><strong>Fictional examples only.</strong> Do not upload or scan real personal information or real documents. Not legal advice.</div>
     </section>
 
-    <section class="workspace" aria-label="Explore an example">
-      <div class="examples" id="examples">
-        <div class="section-heading"><span class="number">01</span><div><h2>Choose an example</h2><p>Each example is made up for this demo. <span id="data-status" role="status">Using local examples.</span></p></div></div>
-        <div class="sample-buttons" role="group" aria-label="Fictional examples">
-          <button type="button" class="sample-button" data-sample="scam" aria-pressed="true" aria-controls="results"><span><strong>Suspicious message</strong><small>A message asking for information</small></span><span class="sample-arrow" aria-hidden="true">↗</span></button>
-          <button type="button" class="sample-button" data-sample="notice" aria-pressed="false" aria-controls="results"><span><strong>Privacy notice</strong><small>A library card sign-up</small></span><span class="sample-arrow" aria-hidden="true">↗</span></button>
-          <button type="button" class="sample-button" data-sample="breach" aria-pressed="false" aria-controls="results"><span><strong>Breach notice</strong><small>A notice about exposed data</small></span><span class="sample-arrow" aria-hidden="true">↗</span></button>
+    <section class="frame-section wrap" id="workspace" aria-label="PrivacyLens workspace">
+      <div class="app-frame">
+        <div class="frame-bar" aria-hidden="true">
+          <div class="frame-dots"><span></span><span></span><span></span></div>
+          <div class="frame-title">PrivacyLens Workspace &mdash; Fictional Demo</div>
+          <div class="frame-meta">Team 07</div>
         </div>
-      </div>
+        <div class="workspace">
+          <aside class="examples" id="examples" aria-label="Fictional examples">
+            <div class="rail-heading">
+              <h2>Examples</h2>
+              <p><span id="data-status" role="status">Using local examples.</span></p>
+            </div>
+            <div class="sample-buttons" role="group" aria-label="Fictional examples">
+              <button type="button" class="sample-button" data-sample="scam" aria-pressed="false" aria-controls="results"><span><strong>Suspicious message</strong><small>A message asking for information</small></span><span class="sample-arrow" aria-hidden="true">&nearr;</span></button>
+              <button type="button" class="sample-button" data-sample="notice" aria-pressed="false" aria-controls="results"><span><strong>Privacy notice</strong><small>A library card sign-up</small></span><span class="sample-arrow" aria-hidden="true">&nearr;</span></button>
+              <button type="button" class="sample-button" data-sample="breach" aria-pressed="false" aria-controls="results"><span><strong>Breach notice</strong><small>A notice about exposed data</small></span><span class="sample-arrow" aria-hidden="true">&nearr;</span></button>
+              <button type="button" class="sample-button" data-sample="normal" aria-pressed="false" aria-controls="results"><span><strong>No issue spotted</strong><small>A routine book-hold reminder</small></span><span class="sample-arrow" aria-hidden="true">&nearr;</span></button>
+            </div>
+          </aside>
 
-      <div class="results" id="results">
-        <div class="section-heading"><span class="number">02</span><div><h2>Look a little closer</h2><p>Prepared observations linked to the text.</p></div></div>
-        <div class="result-card" aria-live="polite" aria-atomic="true">
-          <div class="result-top"><span class="badge" id="result-type"></span><span class="demo-label"><span class="dot"></span> PREPARED DEMO</span></div>
-          <h3 id="result-title"></h3><p class="summary" id="result-summary"></p>
-          <div class="divider"></div>
-          <h4>What the text says</h4><ul class="findings" id="findings"></ul>
-          <div class="divider"></div>
-          <h4>Worth noticing</h4><p class="noticing" id="noticing"></p>
-          <p class="result-footnote">These observations were prepared for the demo, not generated by AI. Check the source text for yourself.</p>
+          <div class="results-pane">
+            <div class="scanner-panel" id="qr-scanner" hidden>
+              <div class="scanner-head">
+                <h3>Camera scanner</h3>
+                <button id="stop-scan" class="secondary-button btn-sm" type="button">Stop camera</button>
+              </div>
+              <video id="scan-video" class="scan-video" playsinline muted hidden aria-label="Camera preview"></video>
+              <canvas id="scan-canvas" hidden></canvas>
+              <p id="scan-status" class="qr-status" role="status">Point your camera at a fictional QR code.</p>
+              <a id="scan-link" class="scan-link" target="_blank" rel="noopener noreferrer" hidden></a>
+              <p class="qr-hint">Camera access needs HTTPS or localhost and browser permission. Scan fictional or public codes only.</p>
+            </div>
+
+            <div class="empty-state" id="empty-state">
+              <p class="empty-kicker">READY TO CHECK</p>
+              <h3>Upload a fictional file, scan a code, or choose an example</h3>
+              <p id="action-status" role="status">Your analysis will appear here as soon as you upload a fictional <code>.txt</code> file, scan with the camera, or select one of the examples.</p>
+            </div>
+
+            <div class="results" id="results" hidden>
+              <div class="result-card" aria-live="polite" aria-atomic="true">
+                <div class="result-top">
+                  <span class="badge" id="result-type"></span>
+                  <span class="demo-label"><span class="dot"></span> <span id="result-mode">PREPARED DEMO</span></span>
+                </div>
+                <h3 id="result-title"></h3>
+                <p class="summary" id="result-summary"></p>
+                <div class="divider"></div>
+                <h4>What the text says</h4>
+                <ul class="findings" id="findings"></ul>
+                <div class="divider"></div>
+                <h4>Worth noticing</h4>
+                <p class="noticing" id="noticing"></p>
+                <p class="result-footnote" id="result-footnote">Check the source text for yourself. Not legal advice.</p>
+              </div>
+              <a class="change-example" href="#examples">Choose another example</a>
+              <div class="source-card">
+                <div class="card-label"><span id="source-label">FICTIONAL SOURCE TEXT</span> <span id="source-index"></span></div>
+                <h3 id="source-title"></h3>
+                <p id="source-text"></p>
+              </div>
+            </div>
+          </div>
         </div>
-        <a class="change-example" href="#examples">Choose another example</a>
       </div>
-      <div class="source-card"><div class="card-label">FICTIONAL SOURCE TEXT <span id="source-index">01 / 03</span></div><h3 id="source-title"></h3><p id="source-text"></p></div>
     </section>
 
-    <section class="qr-section" aria-labelledby="qr-heading">
-      <div class="section-heading"><span class="number">03</span><div><h2 id="qr-heading">Use a QR code</h2><p>Open this demo on another device or scan a code with your camera.</p></div></div>
-      <div class="qr-grid">
-        <div class="qr-card">
-          <h3>Open on a phone or tablet</h3>
-          <p>Once this site is hosted, scan this code with your device's camera. Both devices need access to the site.</p>
-          <div id="share-code" class="share-code" hidden></div>
-          <p id="share-status" class="qr-status" role="status">Preparing the QR code…</p>
-          <p class="qr-hint">A workplace VPN or firewall may block access. Ask your IT team if the site cannot be reached.</p>
+    <section class="qr-section wrap" id="qr-share" aria-labelledby="qr-heading">
+      <div class="section-heading"><div><h2 id="qr-heading">Share with a friend</h2><p>Help a friend explore privacy in plain language.</p></div></div>
+      <div class="qr-card share-single">
+        <div class="share-copy">
+          <h3>Help a friend explore privacy</h3>
+          <p>Share the page link using your device's share menu, or ask a friend to scan the QR code. Only the page address is shared&mdash;never a file or analysis result.</p>
+          <div class="share-actions">
+            <button type="button" class="action-button" id="share-page">Share this page</button>
+            <button type="button" class="secondary-button" id="copy-page">Copy link</button>
+          </div>
+          <p id="share-status" class="qr-status" role="status">Preparing the QR code&hellip;</p>
+          <p class="qr-hint">On a phone, your share menu may include TikTok or other apps. A workplace VPN or firewall may block access.</p>
         </div>
-        <div class="qr-card">
-          <h3>Scan with this device</h3>
-          <p>Use a phone, tablet, or PC webcam to scan a QR code containing a website address. Scan fictional or public examples only—never personal or confidential codes.</p>
-          <button id="start-scan" class="action-button" type="button">Start camera</button>
-          <button id="stop-scan" class="secondary-button" type="button" hidden>Stop camera</button>
-          <video id="scan-video" class="scan-video" playsinline muted hidden aria-label="Camera preview"></video>
-          <canvas id="scan-canvas" hidden></canvas>
-          <p id="scan-status" class="qr-status" role="status">The camera stays off until you start it.</p>
-          <a id="scan-link" class="scan-link" target="_blank" rel="noopener noreferrer" hidden></a>
-          <p class="qr-hint">Review the address before opening it. Camera permission and HTTPS are required; workplace policies may block the camera.</p>
-        </div>
+        <div id="share-code" class="share-code" hidden></div>
       </div>
     </section>
   </main>

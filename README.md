@@ -35,15 +35,17 @@ Open <http://localhost:3000>. To run the server tests, use `npm test`. You can a
 ## What works today
 
 - Three fictional samples with prepared explanations and quotes.
+- Download a prepared sample as a `.txt` file and choose it again to try local file recognition. Only the three exact fictional examples are recognized; other text is not analyzed, displayed, or uploaded.
 - Optional, read-only loading of shared fictional examples from Supabase; local samples are the fallback.
 - An HTTPS sharing QR code, plus a QR scanner for a supported device camera. The scanner processes frames in the browser and stops the camera after a scan, when stopped, or when the page is hidden. It shows supported HTTPS addresses for review rather than opening them automatically.
+- Share or copy the page address. A device's share menu may offer TikTok or other apps; availability depends on the device. No result or file is shared by these controls.
 - A Node.js server suitable for the existing Render deployment.
 
 The scanner needs camera permission and a secure context such as HTTPS or localhost. Office VPN, firewall, browser, or device policies can prevent access. Test on the actual device and network.
 
 ## What's not built
 
-The v2 kit proposes AI analysis, text and image uploads, OCR, document history, more examples, and a redesigned share menu. These are **not implemented**. Any future work needs team review and must remain within the hackathon's privacy and safety rules. See the [v2 build-kit review](docs/V2-REVIEW.md) for details.
+The v2 kit proposes AI analysis, arbitrary text and image uploads, OCR, document history, more examples, and a redesigned share menu. These are **not implemented**. The file control recognizes only the built-in fictional text samples; the camera currently scans QR codes, not documents. Any future work needs team review and must remain within the hackathon's privacy and safety rules. See the [v2 build-kit review](docs/V2-REVIEW.md) for details.
 
 ## How it works
 
@@ -89,4 +91,4 @@ The page says **Using shared examples** when the shared data loads; otherwise it
 
 ## Privacy and limitations
 
-Only use fictional examples. The shared example table is public to readers with the project URL and publishable key. The app has no user accounts, document upload, user-text analysis, or scan history. QR camera permission is requested only after **Start camera** is selected. Hosting and network providers may have their own logs and policies; do not assume they keep no records.
+Only use fictional examples. The shared example table is public to readers with the project URL and publishable key. The app has no user accounts, arbitrary document analysis, or scan history. The sample-file control reads the selected `.txt` on the device without sending it to the server. QR camera permission is requested only after **Start camera** is selected. Hosting and network providers may have their own logs and policies; do not assume they keep no records.
