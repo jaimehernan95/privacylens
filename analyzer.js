@@ -407,6 +407,147 @@
     };
   }
 
+
+  // Result screen spec (Dec 12, 2026): label, headline, actions and disclaimer
+  // come from these fixed lists only, never from AI text.
+  const SCREEN_LEVELS = {
+    red: {
+      icon: "!",
+      label: "HIGH RISK",
+      headline: "Don’t reply. Act now.",
+      disclaimer: "AI can be wrong. Not legal advice."
+    },
+    yellow: {
+      icon: "?",
+      label: "CAUTION",
+      headline: "It asks for more than it needs.",
+      disclaimer: "AI can be wrong. Not legal advice."
+    },
+    green: {
+      icon: "i",
+      label: "NO WARNING SIGNS FOUND",
+      headline: "Not a guarantee it’s safe.",
+      disclaimer: "Based only on your upload and what AI knows now. Not legal advice."
+    }
+  };
+
+  const SCREEN_ACTIONS = {
+    suspicious_message: {
+      red: { now: "Don’t reply or click the link. If you shared card or bank details, call your bank or card company. Report it.", later: "Card charges, your bank statements and your credit report." },
+      yellow: { now: "Don’t reply yet. Contact the sender using a phone number or website you already trust.", later: "Follow-up texts or calls about the same message." }
+    },
+    breach_notice: {
+      red: { now: "Don’t reply to messages about this breach. Call your bank or card company. Report it.", later: "Card charges, your bank statements and your credit report." },
+      yellow: { now: "Confirm the notice on the organization’s official website before you share anything.", later: "Scam messages that mention this incident." }
+    },
+    privacy_notice: {
+      yellow: { now: "Don’t agree yet. Ask why they need it, and untick optional sharing.", later: "Marketing messages and changes to the terms." },
+      green: { now: "Nothing urgent.", later: "Requests for money or codes." }
+    },
+    no_issue: {
+      green: { now: "Nothing urgent.", later: "Requests for money or codes." }
+    }
+  };
+
+  const ASK_LABELS = {
+    sin: "your SIN",
+    card_number: "card details",
+    bank_info: "bank details",
+    password: "a password or code",
+    gov_id: "government ID",
+    health_card: "your health card",
+    dob: "your birth date",
+    address: "your address or location",
+    phone: "your phone number",
+    email: "your email"
+  };
+
+  const SIGNAL_LABELS = [
+    [/lookalike/i, "a lookalike web address"],
+    [/link or web address/i, "a link to click"],
+    [/urgent|threat|pressure/i, "pressure to act fast"],
+    [/delivery/i, "a fake delivery problem"],
+    [/action or payment/i, "a request to pay or act"],
+    [/shar|marketing partners/i, "sharing with other companies"],
+    [/vague|protection wording/i, "vague protection wording"],
+    [/saved payment/i, "saving your card"],
+    [/incident|exposed/i, "personal data may be exposed"]
+  ];
+
+  const REPORT_SCAMS = "Report scams: Canadian Anti-Fraud Centre, 1-888-495-8501.";
+  const REPORT_SIN = "SIN shared: Service Canada, 1-866-274-6627.";
+
+  function screenFor(card, sourceText) {
+    const level = ["red", "yellow", "green"].includes(card?.risk_level) ? card.risk_level : "yellow";
+    const meta = SCREEN_LEVELS[level];
+    const category = SCREEN_ACTIONS[card?.category] ? card.category : "no_issue";
+    const byCategory = SCREEN_ACTIONS[category];
+    const actions = byCategory[level] || byCategory.yellow || byCategory.red || SCREEN_ACTIONS.suspicious_message.yellow;
+
+    const text = String(sourceText || "");
+    const asks = [];
+    const add = (list, v) => { if (v && !list.includes(v)) list.push(v); };
+    const checks = [
+      ["sin", /\b(social insurance numbers?|sins?)\b/i],
+      ["card_number", /\b(payment card|credit cards?|debit cards?|card numbers?|cvv)\b/i],
+      ["bank_info", /\b(bank accounts?|routing numbers?|transit numbers?)\b/i],
+      ["password", /\b(passwords?|passcodes?|pin codes?|one-time codes?)\b/i],
+      ["gov_id", /\b(passports?|driver'?s licen[cs]es?|government ids?)\b/i],
+      ["health_card", /\bhealth cards?\b/i],
+      ["dob", /\b(dates? of birth|dob|birth ?dates?)\b/i],
+      ["address", /\b(home address(?:es)?|address(?:es)?|location)\b/i]
+    ];
+    for (const [key, re] of checks) if (re.test(text)) add(asks, ASK_LABELS[key]);
+
+    const signs = [];
+    for (const [label] of (card?.findings || [])) {
+      for (const [re, plain] of SIGNAL_LABELS) {
+        if (re.test(label)) { add(signs, plain); break; }
+      }
+    }
+
+    const isBreach = card?.category === "breach_notice";
+    let suspicious;
+    if (level === "green") {
+      suspicious = "Nothing we could detect. No requests for personal details or links.";
+    } else {
+      const parts = [];
+      if (asks.length) parts.push(`${isBreach ? "May be exposed" : "Asks for"}: ${joinList(asks.slice(0, 4))}.`);
+      const flags = signs.filter(x => !(isBreach && x === "personal data may be exposed"));
+      if (flags.length) parts.push(`Red flags: ${joinList(flags.slice(0, 3))}.`);
+      suspicious = parts.length ? parts.join(" ") : (card?.asking?.text || "Parts of it are unclear.");
+    }
+
+    let doNow = actions.now;
+    const moneyData = asks.includes(ASK_LABELS.card_number) || asks.includes(ASK_LABELS.bank_info);
+    if (isBreach && level === "red" && !moneyData) {
+      doNow = "Don\u2019t reply to messages about this breach. Ask Equifax and TransUnion for a fraud alert. Report it.";
+    }
+
+    const report = [];
+    if (level === "red") report.push(REPORT_SCAMS);
+    if (level !== "green" && asks.includes(ASK_LABELS.sin)) report.push(REPORT_SIN);
+
+    return {
+      level,
+      icon: meta.icon,
+      label: meta.label,
+      headline: meta.headline,
+      what_is_it: card?.uploaded || "Your upload",
+      quote: card?.asking?.source_quote || null,
+      suspicious,
+      do_now: doNow,
+      keep_an_eye_on: isBreach && level === "red" && !moneyData ? "Your credit report and scam messages that mention this breach." : actions.later,
+      report,
+      disclaimer: meta.disclaimer
+    };
+  }
+
+  function joinList(items) {
+    if (items.length <= 1) return items.join("");
+    return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+  }
+
   function hasCardOrBank(dataTypes) {
     return dataTypes.includes("card_number") || dataTypes.includes("bank_info");
   }
@@ -444,8 +585,8 @@
     const combinedText = `${draft.resultTitle || ""} ${draft.summary || ""} ${draft.noticing || ""}`;
     const forbiddenClaim = /\b(100% safe|guaranteed safe|this is legal advice|legally binding verdict)\b/i.test(combinedText);
 
-    const riskLevel = ["red", "yellow", "green"].includes(draft.risk_level) ? draft.risk_level : "yellow";
-    const disclaimer = riskLevel === "green" ? (draft.disclaimer || GREEN_DISCLAIMER) : null;
+    let riskLevel = ["red", "yellow", "green"].includes(draft.risk_level) ? draft.risk_level : "yellow";
+    let disclaimer = riskLevel === "green" ? (draft.disclaimer || GREEN_DISCLAIMER) : null;
 
     // Transparent, deterministic confidence calculation
     const totalQuotes = verifiedFindings.length + droppedQuotes;
@@ -462,6 +603,12 @@
     let approval = "Approved";
     if (forbiddenClaim || verifiedFindings.length === 0) approval = "Needs human review";
     else if (droppedQuotes > 0) approval = "Approved with edits";
+
+    // Spec build rule: if the check fails, never show green.
+    if (riskLevel === "green" && approval !== "Approved") {
+      riskLevel = "yellow";
+      disclaimer = null;
+    }
 
     return {
       ...draft,
@@ -533,6 +680,7 @@
     orchestrateRuleBased,
     reviewDraft,
     analyzeText,
+    screenFor,
     validateAiOutput
   };
 }));

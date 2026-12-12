@@ -91,12 +91,6 @@ const samples = {
   }
 };
 
-const RISK_META = {
-  red: { label: "\u25CF RED \u00B7 High risk", cls: "risk-red" },
-  yellow: { label: "\u25B2 YELLOW \u00B7 Take a closer look", cls: "risk-yellow" },
-  green: { label: "\u25A0 GREEN \u00B7 Low risk", cls: "risk-green" }
-};
-
 const buttons = document.querySelectorAll(".sample-button");
 const fileInput = document.getElementById("file-upload");
 const emptyState = document.getElementById("empty-state");
@@ -126,99 +120,51 @@ function renderCard(card, sourceMeta) {
   emptyState.hidden = true;
   resultsBox.hidden = false;
 
-  const risk = RISK_META[card.risk_level] || RISK_META.yellow;
+  const isExample = sourceMeta.source === "example";
+  const screen = window.PrivacyLensAnalyzer
+    ? window.PrivacyLensAnalyzer.screenFor(card, sourceMeta.text)
+    : null;
+  if (!screen) return;
+
+  // Examples are a preview of the layout only: no risk colour, icon or label.
   const resultCard = document.getElementById("result-card");
-  resultCard.className = `result-card ${risk.cls}`;
+  resultCard.className = isExample ? "result-card is-example" : `result-card risk-${screen.level}`;
+  document.getElementById("risk-flag").hidden = isExample;
+  document.getElementById("example-label").hidden = !isExample;
+  setText("risk-icon", screen.icon);
+  setText("risk-label", screen.label);
 
-  const riskPill = document.getElementById("risk-pill");
-  riskPill.textContent = risk.label;
-  riskPill.className = `risk-pill ${risk.cls}`;
+  setText("result-title", isExample ? (card.resultTitle || sourceMeta.title) : screen.headline);
 
-  setText("result-type", card.type || "PRIVACY CHECK");
+  const what = sourceMeta.filename ? `${screen.what_is_it} (file: ${sourceMeta.filename})` : screen.what_is_it;
+  setText("part-what", what);
+  const quoteEl = document.getElementById("part-quote");
+  const missingEl = document.getElementById("part-quote-missing");
+  quoteEl.textContent = screen.quote || "";
+  quoteEl.hidden = !screen.quote;
+  missingEl.hidden = Boolean(screen.quote);
 
-  const modeLabels = {
-    live_ai: "LIVE AI",
-    rule_based: "RULE-BASED CHECK",
-    prepared: "PREPARED DEMO"
-  };
-  const modeKey = card.mode || "prepared";
-  setText("result-mode", modeLabels[modeKey] || "DEMO CHECK");
+  setText("part-suspicious", screen.suspicious);
+  setText("part-now", screen.do_now);
+  setText("part-later", screen.keep_an_eye_on);
+  const reportEl = document.getElementById("part-report");
+  reportEl.replaceChildren(...screen.report.map(line => {
+    const span = document.createElement("span");
+    span.className = "report-item";
+    span.textContent = line;
+    return span;
+  }));
+  reportEl.hidden = !screen.report.length;
 
-  // Render Orchestrator -> Reviewer approval & confidence bar
-  const review = card.review || {
-    orchestrator: modeKey === "prepared" ? "Prepared Sample" : "Orchestrator",
-    reviewer: "Policy & Quote Reviewer",
-    status: "Approved",
-    confidence_score: 95,
-    confidence_label: "High",
-    checks: [`Quotes verified: ${(card.findings || []).length}/${(card.findings || []).length}`, "Fixed-table recommendations"]
-  };
-  setText("review-pipeline", `${review.orchestrator} \u2192 ${review.reviewer}`);
-  const approvalEl = document.getElementById("review-approval");
-  approvalEl.textContent = review.status;
-  approvalEl.className = `review-approval${review.status === "Approved" ? "" : " is-warn"}`;
-  setText("review-confidence", `Confidence: ${review.confidence_label} (${review.confidence_score}%)`);
-  setText("review-checks", (review.checks || []).join(" \u00B7 "));
+  setText("result-footnote", isExample
+    ? "Fictional example. Upload a fictional file to see your own result."
+    : `${screen.disclaimer} Nothing you upload is stored.`);
 
-  setText("result-title", card.resultTitle);
-  setText("result-summary", card.summary);
-
-  const uploadedLine = sourceMeta.filename
-    ? `${card.uploaded || "Uploaded text"} (file: ${sourceMeta.filename})`
-    : (card.uploaded || sourceMeta.title || "Uploaded text");
-  setText("part-uploaded", uploadedLine);
-
-  setText("asking-heading", card.category === "breach_notice" ? "2. What it says happened" : "2. What it\u2019s asking");
-  setText("part-asking", card.asking?.text || card.summary);
-  const askingQuoteEl = document.getElementById("part-asking-quote");
-  if (card.asking?.source_quote) {
-    askingQuoteEl.textContent = card.asking.source_quote;
-    askingQuoteEl.hidden = false;
-  } else {
-    askingQuoteEl.textContent = "";
-    askingQuoteEl.hidden = true;
-  }
-
-  const list = document.getElementById("findings");
-  list.replaceChildren();
-  const findings = Array.isArray(card.findings) && card.findings.length
-    ? card.findings
-    : [["Source reviewed", sourceMeta.text.slice(0, 140)]];
-  for (const [label, quote] of findings) {
-    const item = document.createElement("li");
-    const heading = document.createElement("strong");
-    const quotation = document.createElement("q");
-    heading.textContent = label;
-    quotation.textContent = quote;
-    item.append(heading, quotation);
-    list.append(item);
-  }
-  setText("noticing", card.noticing || "");
-
-  renderList("do-now", card.do_now);
-  renderList("keep-eye-on", card.keep_an_eye_on);
-
-  const greenBox = document.getElementById("green-disclaimer");
-  if (card.risk_level === "green" && card.disclaimer) {
-    greenBox.textContent = card.disclaimer;
-    greenBox.hidden = false;
-  } else {
-    greenBox.textContent = "";
-    greenBox.hidden = true;
-  }
-
-  const footnotes = {
-    live_ai: "Not legal advice \u00B7 AI reads and quotes; fixed code tables write the actions \u00B7 Nothing stored on our server.",
-    rule_based: "Not legal advice \u00B7 Checked with built-in pattern rules and quote reviewer (no live AI key set) \u00B7 Check the quotes yourself.",
-    prepared: "Not legal advice \u00B7 Prepared observations for this fictional example \u00B7 Check the source text yourself."
-  };
-  setText("result-footnote", footnotes[modeKey] || footnotes.rule_based);
-
-  setText("source-label", sourceMeta.label || "SOURCE TEXT \u2014 SAMPLE");
+  setText("source-label", sourceMeta.label || "SOURCE TEXT — SAMPLE");
   setText("source-index", sourceMeta.index || "");
   setText("source-title", sourceMeta.title || "Uploaded text");
   setText("source-text", sourceMeta.text);
-  setText("source-note", sourceMeta.source === "example" ? "Sample, not a real document." : "Checked on demand; not stored on our server.");
+  setText("source-note", isExample ? "Sample, not a real document." : "Checked on demand; not stored on our server.");
 }
 
 function showSample(key) {

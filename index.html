@@ -115,53 +115,33 @@
             <div class="results" id="results" hidden>
               <div class="result-card" id="result-card" aria-live="polite" aria-atomic="true">
                 <div class="result-top">
-                  <div class="pill-group">
-                    <span class="risk-pill" id="risk-pill"></span>
-                    <span class="badge" id="result-type"></span>
-                  </div>
-                  <span class="demo-label"><span class="dot"></span> <span id="result-mode">PREPARED DEMO</span></span>
+                  <span class="risk-flag" id="risk-flag"><span class="risk-icon" id="risk-icon" aria-hidden="true"></span><span id="risk-label"></span></span>
+                  <span class="demo-label" id="example-label" hidden>EXAMPLE &middot; WHAT TO EXPECT</span>
                 </div>
-
-                <div class="agent-review" id="agent-review" aria-label="MCP Agent Orchestrator and Reviewer status">
-                  <div class="review-line">
-                    <span class="review-pipeline" id="review-pipeline">Orchestrator &rarr; Reviewer</span>
-                    <span class="review-approval" id="review-approval">Approved</span>
-                    <span class="review-confidence" id="review-confidence">Confidence: High</span>
-                  </div>
-                  <p class="review-checks" id="review-checks"></p>
-                </div>
-
                 <h3 id="result-title"></h3>
-                <p class="summary" id="result-summary"></p>
 
-                <div class="divider"></div>
-                <div class="four-part">
-                  <div class="part-block">
-                    <h4>1. What you uploaded</h4>
-                    <p id="part-uploaded"></p>
-                  </div>
-                  <div class="part-block">
-                    <h4 id="asking-heading">2. What it&rsquo;s asking</h4>
-                    <p id="part-asking"></p>
-                    <q class="asking-quote" id="part-asking-quote" hidden></q>
-                  </div>
-                  <div class="part-block">
-                    <h4>Quoted evidence</h4>
-                    <ul class="findings" id="findings"></ul>
-                    <p class="noticing" id="noticing"></p>
-                  </div>
-                  <div class="part-block">
-                    <h4>3. Do now</h4>
-                    <ol class="action-list" id="do-now"></ol>
-                  </div>
-                  <div class="part-block">
-                    <h4>4. Keep an eye on</h4>
-                    <ol class="action-list" id="keep-eye-on"></ol>
-                  </div>
+                <div class="three-part">
+                  <section class="part-block">
+                    <h4>What is it?</h4>
+                    <p id="part-what"></p>
+                    <q class="asking-quote" id="part-quote"></q>
+                    <p class="unverified" id="part-quote-missing" hidden>Couldn&rsquo;t verify a quote from your upload.</p>
+                  </section>
+                  <section class="part-block">
+                    <h4>What&rsquo;s suspicious?</h4>
+                    <p id="part-suspicious"></p>
+                  </section>
+                  <section class="part-block">
+                    <h4>What should you do?</h4>
+                    <dl class="now-later">
+                      <dt>Now</dt><dd id="part-now"></dd>
+                      <dt>Later, keep an eye on</dt><dd id="part-later"></dd>
+                    </dl>
+                    <p class="report-line" id="part-report" hidden></p>
+                  </section>
                 </div>
 
-                <div class="green-disclaimer" id="green-disclaimer" hidden></div>
-                <p class="result-footnote" id="result-footnote">Not legal advice &middot; Check the quotes yourself &middot; Nothing you upload is stored on our server.</p>
+                <p class="result-footnote" id="result-footnote"></p>
               </div>
               <a class="change-example" href="#examples">Choose another example</a>
               <div class="source-card">
@@ -177,17 +157,16 @@
     </section>
 
     <section class="qr-section wrap" id="qr-share" aria-labelledby="qr-heading">
-      <div class="section-heading"><div><h2 id="qr-heading">Share with a friend</h2><p>Help a friend explore privacy in plain language.</p></div></div>
+      <div class="section-heading"><div><h2 id="qr-heading">Share with a friend</h2></div></div>
       <div class="qr-card share-single">
         <div class="share-copy">
-          <h3>Help a friend explore privacy</h3>
+          <h3>Found this helpful? Help protect a friend or family member by sharing this page</h3>
           <p>Share the page link using your device's share menu, or ask a friend to scan the QR code. Only the page address is shared&mdash;never a file or analysis result.</p>
           <div class="share-actions">
             <button type="button" class="action-button" id="share-page">Share this page</button>
             <button type="button" class="secondary-button" id="copy-page">Copy link</button>
           </div>
           <p id="share-status" class="qr-status" role="status">Preparing the QR code&hellip;</p>
-          <p class="qr-hint">On a phone, your share menu may include TikTok or other apps. A workplace VPN or firewall may block access.</p>
         </div>
         <div id="share-code" class="share-code" hidden></div>
       </div>
