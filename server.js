@@ -2,6 +2,7 @@ const http = require("node:http");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { MAX_LENGTH, cleanInput, orchestrateRuleBased, reviewDraft, validateAiOutput } = require("./analyzer.js");
+const samples = require("./samples.js");
 
 const files = {
   "/": ["index.html", "text/html; charset=utf-8"],
@@ -31,7 +32,19 @@ const files = {
   "/vendor/tesseract/tesseract-core-lstm.wasm": ["vendor/tesseract/tesseract-core-lstm.wasm", "application/wasm"],
   "/vendor/tesseract/eng.traineddata.gz": ["vendor/tesseract/eng.traineddata.gz", "application/octet-stream"],
   "/assets/earth-night.jpg": ["assets/earth-night.jpg", "image/jpeg"],
-  "/assets/earth-blue-marble.jpg": ["assets/earth-blue-marble.jpg", "image/jpeg"]
+  "/assets/earth-blue-marble.jpg": ["assets/earth-blue-marble.jpg", "image/jpeg"],
+  "/assets/privacylens-result.png": ["assets/privacylens-result.png", "image/png"],
+  "/assets/privacylens-logo.png": ["assets/privacylens-logo.png", "image/png"],
+  "/assets/pitch/linda.jpg": ["assets/pitch/linda.jpg", "image/jpeg"],
+  "/assets/pitch/page-01.jpg": ["assets/pitch/page-01.jpg", "image/jpeg"],
+  "/assets/pitch/page-02.jpg": ["assets/pitch/page-02.jpg", "image/jpeg"],
+  "/assets/pitch/page-03.jpg": ["assets/pitch/page-03.jpg", "image/jpeg"],
+  "/assets/pitch/page-04.jpg": ["assets/pitch/page-04.jpg", "image/jpeg"],
+  "/assets/pitch/page-05.jpg": ["assets/pitch/page-05.jpg", "image/jpeg"],
+  "/assets/pitch/page-06.jpg": ["assets/pitch/page-06.jpg", "image/jpeg"],
+  "/assets/fonts/SpaceGrotesk.ttf": ["assets/fonts/SpaceGrotesk.ttf", "font/ttf"],
+  "/assets/fonts/Inter.ttf": ["assets/fonts/Inter.ttf", "font/ttf"],
+  "/assets/fonts/OFL.txt": ["assets/fonts/OFL.txt", "text/plain; charset=utf-8"]
 };
 
 const SYSTEM_PROMPT = [
@@ -338,27 +351,34 @@ async function mcpRoute(req, res) {
   return respond(res, 200, JSON.stringify({ jsonrpc: "2.0", id, error: { code: -32601, message: "Method not found" } }));
 }
 
+function localExamples() {
+  return ["scam", "notice", "breach"].map(id => ({ id, content: samples[id] }));
+}
+
 async function examples(res) {
   const project = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!project || !key) return respond(res, 503, JSON.stringify({ error: "Examples not configured" }));
-  try {
-    const url = new URL(project);
-    if (url.protocol !== "https:" || !url.hostname.endsWith(".supabase.co") || url.username || url.password || url.search || url.hash || (url.pathname !== "/" && url.pathname !== "")) throw new Error("Invalid project URL");
-    url.pathname = "/rest/v1/privacylens_examples";
-    url.searchParams.set("select", "id,content");
-    const result = await fetch(url, {
-      headers: { apikey: key, Accept: "application/json" },
-      redirect: "error",
-      signal: AbortSignal.timeout(5000)
-    });
-    if (!result.ok) throw new Error("Data request failed");
-    const body = await result.text();
-    if (body.length > 100000 || !Array.isArray(JSON.parse(body))) throw new Error("Invalid data response");
-    return respond(res, 200, body);
-  } catch (error) {
-    return respond(res, 503, JSON.stringify({ error: "Examples unavailable" }));
+  if (project && key) {
+    try {
+      const url = new URL(project);
+      if (url.protocol !== "https:" || !url.hostname.endsWith(".supabase.co") || url.username || url.password || url.search || url.hash || (url.pathname !== "/" && url.pathname !== "")) throw new Error("Invalid project URL");
+      url.pathname = "/rest/v1/privacylens_examples";
+      url.searchParams.set("select", "id,content");
+      const result = await fetch(url, {
+        headers: { apikey: key, Accept: "application/json" },
+        redirect: "error",
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!result.ok) throw new Error("Data request failed");
+      const body = await result.text();
+      const rows = JSON.parse(body);
+      if (body.length > 100000 || !Array.isArray(rows) || !rows.length) throw new Error("Invalid data response");
+      return respond(res, 200, body);
+    } catch (error) {
+      // Keep the demo working with the built-in fictional examples.
+    }
   }
+  return respond(res, 200, JSON.stringify(localExamples()));
 }
 
 const server = http.createServer(async (req, res) => {

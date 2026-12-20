@@ -4,6 +4,7 @@ const shareStatus = document.getElementById("share-status");
 const scannerPanel = document.getElementById("qr-scanner");
 const stopScan = document.getElementById("stop-scan");
 const captureTextBtn = document.getElementById("capture-text");
+const retryScanBtn = document.getElementById("retry-scan");
 const photoCaptureInput = document.getElementById("photo-capture");
 const scanVideo = document.getElementById("scan-video");
 const scanCanvas = document.getElementById("scan-canvas");
@@ -72,8 +73,40 @@ function stopCamera(message = "Camera stopped.", hidePanel = false) {
     captureTextBtn.hidden = true;
     captureTextBtn.disabled = false;
   }
+  if (retryScanBtn) retryScanBtn.hidden = true;
   scanStatus.textContent = message;
   if (hidePanel) scannerPanel.hidden = true;
+}
+
+function cameraErrorMessage(error) {
+  if (error?.name === "NotAllowedError" || error?.name === "SecurityError") {
+    return "Camera permission is blocked. Allow camera for this site, then tap Try camera again. You can still tap Take photo.";
+  }
+  if (error?.name === "NotFoundError" || error?.name === "DevicesNotFoundError") {
+    return "No camera was found on this device. Tap Take photo instead.";
+  }
+  if (error?.name === "NotReadableError" || error?.name === "TrackStartError") {
+    return "The camera is in use by another app. Close that app, then tap Try camera again.";
+  }
+  return "Could not start live camera preview. Tap Try camera again, or use Take photo.";
+}
+
+async function startCameraStream() {
+  const attempts = [
+    { video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+    { video: { facingMode: "user" }, audio: false },
+    { video: true, audio: false }
+  ];
+  let lastError = null;
+  for (const constraints of attempts) {
+    try {
+      return await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (error) {
+      lastError = error;
+      if (error?.name === "NotAllowedError" || error?.name === "SecurityError") throw error;
+    }
+  }
+  throw lastError || new Error("Camera unavailable");
 }
 
 function handleCode(value) {
@@ -177,12 +210,10 @@ async function openCameraScanner() {
 
   stopCamera("Starting camera…", false);
   const session = ++scanSession;
+  scanVideo.hidden = false;
   scanStatus.textContent = "Allow camera access when asked. Point at a QR code, or tap Capture & read text for printed/screen text.";
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-      audio: false
-    });
+    const stream = await startCameraStream();
     if (session !== scanSession) {
       stream.getTracks().forEach(track => track.stop());
       return;
@@ -194,11 +225,13 @@ async function openCameraScanner() {
     if (session !== scanSession) return;
     captureTextBtn.hidden = false;
     captureTextBtn.disabled = false;
+    if (retryScanBtn) retryScanBtn.hidden = true;
     scanStatus.textContent = "Camera is on. QR codes scan automatically — for text, aim clearly and tap Capture & read text.";
     scanVideoFrame(session);
   } catch (error) {
     if (session === scanSession) {
-      stopCamera("Could not start live camera preview. Try Take photo below, or check browser permissions.", false);
+      stopCamera(cameraErrorMessage(error), false);
+      if (retryScanBtn) retryScanBtn.hidden = false;
     }
   }
 }
@@ -206,6 +239,7 @@ async function openCameraScanner() {
 heroScan.addEventListener("click", openCameraScanner);
 stopScan.addEventListener("click", () => stopCamera("Camera stopped.", true));
 if (captureTextBtn) captureTextBtn.addEventListener("click", captureAndReadText);
+if (retryScanBtn) retryScanBtn.addEventListener("click", openCameraScanner);
 
 if (photoCaptureInput) {
   photoCaptureInput.addEventListener("click", () => { photoCaptureInput.value = ""; });

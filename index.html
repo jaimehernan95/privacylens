@@ -17,7 +17,7 @@
 <body>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="./">Privacy<span>Lens</span></a>
+      <a class="brand" href="./"><img class="brand-logo" src="assets/privacylens-logo.png" alt="">Privacy<span>Lens</span></a>
       <nav class="header-nav" aria-label="Quick actions">
         <a class="nav-icon-btn" href="how-it-works.html">How it works</a>
         <a class="live-threat-btn" href="threats.html"><span class="pulse-red" aria-hidden="true"></span>Live threats</a>
@@ -78,10 +78,11 @@
                 <h3>Camera scanner (text &amp; QR)</h3>
                 <button id="stop-scan" class="secondary-button btn-sm" type="button">Stop camera</button>
               </div>
-              <video id="scan-video" class="scan-video" playsinline muted hidden aria-label="Camera preview"></video>
+              <video id="scan-video" class="scan-video" playsinline muted autoplay hidden aria-label="Camera preview"></video>
               <canvas id="scan-canvas" hidden></canvas>
               <div class="scanner-actions">
                 <button id="capture-text" class="action-button btn-sm" type="button" hidden>Capture &amp; read text</button>
+                <button id="retry-scan" class="secondary-button btn-sm" type="button" hidden>Try camera again</button>
                 <label class="secondary-button btn-sm upload-label">
                   <input id="photo-capture" class="sr-only" type="file" accept="image/*" capture="environment">
                   Take photo
@@ -131,6 +132,16 @@
                     <p class="report-line" id="part-report" hidden></p>
                   </section>
                 </div>
+
+                <section class="next-step" id="next-step" aria-labelledby="next-step-prompt">
+                  <h4 id="next-step-prompt">What will you do next?</h4>
+                  <div class="next-step-actions" role="group" aria-labelledby="next-step-prompt">
+                    <button type="button" class="action-button" id="next-safe" aria-pressed="false"></button>
+                    <button type="button" class="secondary-button" id="next-already" aria-pressed="false"></button>
+                  </div>
+                  <p class="next-step-result" id="next-step-result" role="status" hidden></p>
+                  <p class="next-step-note">This choice stays on this page. Nothing is sent or stored.</p>
+                </section>
 
                 <p class="result-footnote" id="result-footnote"></p>
               </div>

@@ -9,200 +9,275 @@
 </head>
 <body>
   <div class="deck" id="deck">
-    <!-- Slide 1: Title -->
-    <section class="slide active" aria-label="Slide 1: PrivacyLens">
-      <div>
-        <p class="kicker">Team 07 &middot; Toronto Public Library &middot; AI for Digital Rights (Dec 12, 2026)</p>
-        <h1>PrivacyLens</h1>
-        <p class="sub">Upload a fictional file or screenshot, or scan with your camera, to see what a privacy message asks for, what it leaves out, and what to do next&mdash;grounded in exact quotes.</p>
-        <div class="pill-row">
-          <span class="pill pill-red">&#9679; RED &middot; High risk</span>
-          <span class="pill pill-yellow">&#9650; YELLOW &middot; Take a closer look</span>
-          <span class="pill pill-green">&#9632; GREEN &middot; Low risk + disclaimer</span>
+    <section class="slide title-slide active" aria-label="Slide 1: PrivacyLens">
+      <div class="title-layout">
+        <div>
+          <p class="kicker light">Team 07 · Toronto Public Library · AI for Digital Rights</p>
+          <h1>Privacy<span>Lens</span></h1>
+          <p class="sub light">Understand the risk. Protect what counts.</p>
+          <p class="mini-label">Your personal information</p>
+          <div class="pill-row">
+            <span class="pill ghost">SIN</span>
+            <span class="pill ghost">Date of birth</span>
+            <span class="pill ghost">Home address</span>
+            <span class="pill ghost">Bank details</span>
+            <span class="pill ghost">Passwords</span>
+          </div>
         </div>
+        <img class="title-logo" src="assets/privacylens-logo.png" alt="PrivacyLens magnifying-glass logo with a shield and keyhole">
       </div>
-      <div class="slide-foot">
-        <span>Built for everyday Toronto residents, newcomers &amp; seniors</span>
-        <span>1 / 6 &middot; Arrow keys, Space, or click</span>
+      <div class="slide-foot light">
+        <span>Fictional examples only · Not legal advice</span>
+        <span>1 / 9 · Arrow keys, Space, or click</span>
       </div>
     </section>
 
-    <!-- Slide 2: Problem & Global Awareness -->
-    <section class="slide dark" aria-label="Slide 2: The Problem">
+    <section class="slide" aria-label="Slide 2: Moments that matter">
       <div>
-        <p class="kicker">The Problem &amp; Why Now</p>
-        <h2>Encryption is the last line of defense. Awareness comes first.</h2>
-        <p class="sub">Global security feeds show cyber incidents never stop&mdash;yet residents face personal-data traps written to confuse or rush them.</p>
+        <p class="kicker">The problem</p>
+        <h2>Moments that matter</h2>
         <div class="grid-3">
-          <div class="card">
-            <h3>1. Targeted (Scams)</h3>
-            <p>Urgent delivery texts, SIN threats, and lookalike links (<code>rn</code>&rarr;<code>m</code>, Cyrillic homoglyphs) push people to give away secrets before encryption can help.</p>
-          </div>
-          <div class="card">
-            <h3>2. Agreed To (Fine Print)</h3>
-            <p>Online store privacy notices bury saved payment cards, marketing sharing, and missing data-retention timelines.</p>
-          </div>
-          <div class="card">
-            <h3>3. Exposed (Breaches)</h3>
-            <p>Breach notices use cautious regulator wording (&ldquo;may have been exposed&rdquo;) and often omit when the intrusion was discovered.</p>
-          </div>
+          <article class="card">
+            <h3>Collected</h3>
+            <p class="quote">“Save 20% today!”</p>
+            <p>By applying you consent to the collection, use, retention and disclosure of your personal information to affiliates, service providers, marketing partners and other third parties.</p>
+            <p class="gold">30 seconds. Did you read it?</p>
+          </article>
+          <article class="card">
+            <h3>Breached</h3>
+            <p class="quote">“Your information may have been accessed.”</p>
+            <p class="gold">What information? Who has it?</p>
+          </article>
+          <article class="card">
+            <h3>Targeted</h3>
+            <p class="quote">“Your SIN is suspended. Reply now.”</p>
+            <p class="linkish">claim-your-prize.example</p>
+            <p class="gold">One tap. Who gets your details?</p>
+          </article>
         </div>
+        <p class="closer">You have seconds to decide. PrivacyLens helps you see what’s at stake.</p>
       </div>
       <div class="slide-foot">
-        <span>Live global map centered on Toronto, Canada (CISA KEV, SANS ISC, ransomware.live)</span>
-        <span>2 / 6</span>
+        <span>From the Team 07 pitch</span>
+        <span>2 / 9</span>
       </div>
     </section>
 
-    <!-- Slide 3: What It Does -->
-    <section class="slide" aria-label="Slide 3: What PrivacyLens Does">
+    <section class="slide" aria-label="Slide 3: Meet Linda">
       <div>
-        <p class="kicker">The Solution</p>
-        <h2>One calm tool for messages, store notices, and breach alerts</h2>
-        <div class="grid-2">
-          <div class="card">
-            <h3>Works on phones &amp; laptops</h3>
-            <ul>
-              <li><strong>Upload file:</strong> screenshots, photos, TXT, MD, HTML, or CSV.</li>
-              <li><strong>Scan:</strong> live camera QR scan, <em>Capture &amp; read text</em>, and <em>Take photo</em> (on-device Tesseract.js OCR).</li>
-              <li><strong>3 built-in examples:</strong> Suspicious message, Online store privacy notice, Breach notice.</li>
-            </ul>
-          </div>
-          <div class="card">
-            <h3>Clear 4-part reviewed output</h3>
-            <ul>
-              <li><strong>1. What you uploaded</strong> &amp; <strong>2. What it&rsquo;s asking</strong> (with exact quote).</li>
-              <li><strong>3. Do now</strong> &amp; <strong>4. Keep an eye on</strong> (PIPEDA/OPC, MFIPPA/IPC, CAFC, Service Canada).</li>
-              <li><strong>Agent approval &amp; confidence</strong> shown right on every card.</li>
-            </ul>
-          </div>
+        <h2>Meet Linda</h2>
+        <div class="linda-layout">
+          <figure class="linda-figure">
+            <img src="assets/pitch/linda.jpg" alt="Linda, a fictional retired grandmother from the Team 07 pitch">
+            <figcaption>Retired and a proud grandma. Still getting used to doing everything on her phone.</figcaption>
+          </figure>
+          <ol class="linda-steps">
+            <li><strong>1. A text arrives</strong><span>“Service Canada: SIN suspended.” <em>Reply NOW with your SIN</em></span></li>
+            <li><strong>2. Fear sets in</strong><span>“Will my pension stop?”</span></li>
+            <li><strong>3. She reacts</strong><span>“Here is my SIN: XXX XXX XXX”</span></li>
+            <li class="gold-row"><strong>4. Too late</strong><span>A stranger has her SIN.</span></li>
+          </ol>
         </div>
+        <p class="closer teal">PrivacyLens gives her the opportunity to pause and check before she reacts.</p>
       </div>
       <div class="slide-foot">
-        <span>Fictional examples only &middot; Zero server storage of user text or images</span>
-        <span>3 / 6</span>
+        <span>Fictional story from the team pitch</span>
+        <span>3 / 9</span>
       </div>
     </section>
 
-    <!-- Slide 4: Updated Architecture (replaces old v1 slide) -->
-    <section class="slide" aria-label="Slide 4: How PrivacyLens Checks a Message">
+    <section class="slide" aria-label="Slide 4: How PrivacyLens works">
       <div>
-        <p class="kicker">Implementation &middot; Updated Architecture</p>
-        <h2>How PrivacyLens checks a message today</h2>
-        <div class="arch-flow">
-          <div class="arch-step">
-            <span class="arch-num">1 &middot; Browser</span>
-            <h3>Upload or Scan</h3>
-            <p>On-device Tesseract OCR &amp; jsQR. Images never leave your phone.</p>
-          </div>
-          <div class="arch-step">
-            <span class="arch-num">2 &middot; Server</span>
-            <h3>Node.js + Render</h3>
-            <p>Zero-dependency server hosting <code>/api/analyze</code> &amp; <code>/mcp</code>.</p>
-          </div>
-          <div class="arch-step is-mcp">
-            <span class="arch-num">3 &middot; MCP Agents</span>
-            <h3>Orchestrator &rarr; Reviewer</h3>
-            <p>Live AI or Rule Engine extracts; Reviewer audits every quote.</p>
-          </div>
-          <div class="arch-step">
-            <span class="arch-num">4 &middot; Result</span>
-            <h3>4-Part Risk Card</h3>
-            <p>Red/Yellow/Green card with Approval, Confidence &amp; actions.</p>
-          </div>
+        <h2>How does Privacy<span>Lens</span> work?</h2>
+        <div class="steps-4">
+          <article class="step-card">
+            <span>1</span>
+            <h3>Upload or scan</h3>
+            <p>Upload or scan a text or document.</p>
+          </article>
+          <article class="step-card mint">
+            <span>2</span>
+            <h3>Identify</h3>
+            <p>Is it a message, a privacy notice or a breach notice?</p>
+          </article>
+          <article class="step-card mint">
+            <span>3</span>
+            <h3>Check</h3>
+            <p>What looks suspicious? What is missing?</p>
+          </article>
+          <article class="step-card mint">
+            <span>4</span>
+            <h3>Guide</h3>
+            <p>What it is, what’s at stake, and what you can do.</p>
+          </article>
         </div>
-        <div class="mcp-bar">
-          <h3>MCP Server (<code>POST /mcp</code>): Built-in guardrails</h3>
-          <div class="mcp-boxes">
-            <div class="mcp-box">
-              <strong>Spoof Detector</strong>
-              <span>Delivery links, <code>rn</code>&rarr;<code>m</code>, homoglyphs &amp; <code>-@</code>.</span>
-            </div>
-            <div class="mcp-box">
-              <strong>Quote Reviewer</strong>
-              <span>Verbatim quote check + confidence &amp; approval.</span>
-            </div>
-            <div class="mcp-box">
-              <strong>Canadian Actions</strong>
-              <span>Fixed PIPEDA/OPC, MFIPPA/IPC &amp; CAFC tables.</span>
-            </div>
-          </div>
-        </div>
+        <p class="feature-bar">Added features · Next-step choice on the result card · Live threat mapping</p>
       </div>
       <div class="slide-foot">
-        <span>Live on Render &middot; 8 automated tests passing</span>
-        <span>4 / 6</span>
+        <span>Images stay on the device. Uploaded text is not stored.</span>
+        <span>4 / 9</span>
       </div>
     </section>
 
-    <!-- Slide 5: Honest Limits & Privacy -->
-    <section class="slide" aria-label="Slide 5: What It Cannot Do">
+    <section class="slide" aria-label="Slide 5: Service Canada example">
       <div>
-        <p class="kicker">Honest Check &middot; Limitations &amp; Privacy</p>
-        <h2>What PrivacyLens cannot do (and why we say so clearly)</h2>
-        <div class="grid-2">
-          <div class="card">
-            <h3>Clear boundaries</h3>
-            <ul>
-              <li><strong>Not legal advice</strong> and never declares any message &ldquo;100% safe&rdquo;.</li>
-              <li><strong>Rule-based mode without an AI key:</strong> every card transparently states whether it ran <em>Rule-Based Check</em> or <em>Live AI</em>.</li>
-              <li><strong>Basic OCR limits:</strong> reads printed &amp; screen text well, but small handwritten pen marks on paper can be missed without a forensics model.</li>
-            </ul>
+        <div class="example-head">
+          <h2>Example: Service Canada sends an urgent text</h2>
+          <a class="demo-pill" href="./">Click here for demo</a>
+        </div>
+        <div class="example-layout">
+          <div class="phone">
+            <p class="phone-from">Unknown number</p>
+            <p class="phone-meta">Text message · now</p>
+            <p class="bubble">SERVICE CANADA: Your SIN is suspended. Reply with your SIN within 24 hours or a warrant will be issued.</p>
+            <p class="reply">Reply…</p>
           </div>
-          <div class="card">
-            <h3>Privacy &amp; data honesty</h3>
+          <div class="card result-copy">
+            <h3>Your data at stake</h3>
+            <p class="risk-line">High risk: SIN. “Reply with your SIN”</p>
+            <h3>Red flags</h3>
+            <p>Urgency: “within 24 hours”. Threat: “a warrant will be issued”. Claims to be Service Canada.</p>
+            <h3>What you can do</h3>
             <ul>
-              <li><strong>Fictional examples only</strong> in this hackathon prototype.</li>
-              <li><strong>Images stay on-device</strong> (OCR runs locally in WebAssembly).</li>
-              <li><strong>No server database for user uploads:</strong> text is analyzed in memory and discarded.</li>
-              <li><strong>Global map honesty:</strong> centered on Toronto; shows reported country counts &amp; scanner pulses&mdash;not invented flight paths.</li>
+              <li>Don’t reply; verify through official channels</li>
+              <li>Report to the Anti-Fraud Centre: 1-888-495-8501</li>
+              <li>Already sent it? Service Canada: 1-866-274-6627</li>
             </ul>
           </div>
         </div>
+        <p class="note">Fictional sample. Illustrative output.</p>
       </div>
       <div class="slide-foot">
-        <span>Honest limits are part of digital-rights design</span>
-        <span>5 / 6</span>
+        <span>Then choose a next step on the live result card</span>
+        <span>5 / 9</span>
       </div>
     </section>
 
-    <!-- Slide 6: Demo & What's Next -->
-    <section class="slide" aria-label="Slide 6: Live Demo & What's Next">
+    <section class="slide" aria-label="Slide 6: Working product">
       <div>
-        <p class="kicker">Try It Live &middot; What&rsquo;s Next</p>
-        <h2>See it working right now</h2>
-        <div class="grid-2">
+        <p class="kicker">The working product</p>
+        <h2>A plain-language card, then a human next step</h2>
+        <div class="product-layout">
+          <figure class="product-figure">
+            <img src="assets/privacylens-result.png" alt="PrivacyLens result card for a fictional suspicious text">
+          </figure>
           <div class="card">
-            <h3>Golden demo path</h3>
+            <h3>What a visitor can do</h3>
             <ul>
-              <li>1. Open <strong>Live threats</strong> (Toronto-centered 3D Earth) to frame why awareness precedes encryption.</li>
-              <li>2. Click <strong>Present the solution</strong> &rarr; check the Online Store privacy notice &amp; Breach notice.</li>
-              <li>3. Upload a fictional delivery scam file or scan text on a phone &rarr; inspect Red risk, quotes, and Reviewer approval.</li>
+              <li>Try Suspicious text, Store sign-up, or Breach notice.</li>
+              <li>Upload a fictional screenshot or text file, or scan with the camera.</li>
+              <li>Read what it is, what’s suspicious, and what to do now and later.</li>
+              <li>Choose a next step. That choice stays on the page.</li>
             </ul>
           </div>
-          <div class="card">
-            <h3>What&rsquo;s next after today</h3>
-            <ul>
-              <li>Connect an organizer-approved AI provider key on Render.</li>
-              <li>Add opt-in on-device history to highlight changes between breach updates (&ldquo;may have&rdquo; &rarr; &ldquo;confirmed&rdquo;).</li>
-              <li>Add PDF reading &amp; multilingual support for Toronto communities.</li>
-            </ul>
-          </div>
-        </div>
-        <div class="cta-row">
-          <a class="cta-btn" href="./threats.html">1. Open Live Global Map &rarr;</a>
-          <a class="cta-btn alt" href="./">2. Open PrivacyLens App &rarr;</a>
         </div>
       </div>
       <div class="slide-foot">
-        <span>Live URL: privacylens-8vbz.onrender.com &middot; Repo: github.com/jaimehernan95/privacylens</span>
-        <span>6 / 6</span>
+        <span>Live demo: privacylens-8vbz.onrender.com</span>
+        <span>6 / 9</span>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Slide 7: Limitations and next steps">
+      <div>
+        <p class="kicker">What’s next</p>
+        <h2>Limitations today, and where we go</h2>
+        <div class="next-layout">
+          <article class="card">
+            <h3>Today</h3>
+            <ul>
+              <li>Works only on text you upload or scan</li>
+              <li>English only</li>
+              <li>Can’t block or stop a message</li>
+              <li>AI can misread the text</li>
+              <li>Not yet tested with real users</li>
+            </ul>
+          </article>
+          <div class="next-stack">
+            <article class="card">
+              <h3>Next</h3>
+              <p>With library stakeholders: pilot group testing, more languages, a scam repository.</p>
+            </article>
+            <article class="card">
+              <h3>Future features</h3>
+              <ul>
+                <li>Ask someone you trust before you act</li>
+                <li>Make it easier to report scams to authorities</li>
+                <li>Partner with community groups</li>
+                <li>Move from reactive checks to proactive protection</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+        <p class="closer">First step: put it in front of real people and learn where it fails.</p>
+      </div>
+      <div class="slide-foot">
+        <span>Not legal advice · Green is not a safety guarantee</span>
+        <span>7 / 9</span>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Slide 8: Team 07">
+      <div>
+        <p class="kicker">Team 07</p>
+        <h2>The people behind PrivacyLens</h2>
+        <div class="team-grid">
+          <a class="team-card" href="https://www.linkedin.com/in/deepiga/" target="_blank" rel="noopener noreferrer">
+            <span class="avatar" aria-hidden="true">DG</span>
+            <strong>Deepiga Ganesan</strong>
+            <span>LinkedIn profile</span>
+          </a>
+          <a class="team-card" href="https://www.linkedin.com/in/thaisflima/" target="_blank" rel="noopener noreferrer">
+            <span class="avatar" aria-hidden="true">TL</span>
+            <strong>Thais Lima</strong>
+            <span>LinkedIn profile</span>
+          </a>
+          <a class="team-card" href="https://www.linkedin.com/in/vidhula/" target="_blank" rel="noopener noreferrer">
+            <span class="avatar" aria-hidden="true">VK</span>
+            <strong>Vidhula Kooreti</strong>
+            <span>LinkedIn profile</span>
+          </a>
+          <a class="team-card" href="https://www.linkedin.com/in/jaime-web-ontario/" target="_blank" rel="noopener noreferrer">
+            <span class="avatar" aria-hidden="true">JA</span>
+            <strong>Jaime Achircano</strong>
+            <span>LinkedIn profile</span>
+          </a>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>Toronto Public Library · AI for Digital Rights · December 12, 2026</span>
+        <span>8 / 9</span>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Slide 9: Try it live">
+      <div class="close-layout">
+        <div>
+          <p class="kicker">Try it now</p>
+          <h2>Open the live demo</h2>
+          <ol class="demo-path">
+            <li>Open PrivacyLens and choose <strong>Suspicious text</strong>.</li>
+            <li>Read the red result card and the quoted lookalike link.</li>
+            <li>Choose a next step, then try Store sign-up or Breach notice.</li>
+          </ol>
+          <div class="cta-row">
+            <a class="cta-btn" href="./">Open PrivacyLens</a>
+            <a class="cta-btn alt" href="./how-it-works.html">How it works</a>
+            <a class="cta-btn alt" href="./threats.html">Live threats map</a>
+          </div>
+        </div>
+        <img class="close-logo" src="assets/privacylens-logo.png" alt="">
+      </div>
+      <div class="slide-foot">
+        <span>github.com/jaimehernan95/privacylens</span>
+        <span>9 / 9</span>
       </div>
     </section>
   </div>
 
   <a class="slide-home" href="./">Back to PrivacyLens</a>
   <div class="nav-controls" aria-label="Slide navigation">
+    <button type="button" class="nav-btn" id="sound-toggle" aria-pressed="true">Sound on</button>
     <button type="button" class="nav-btn" id="prev-slide" aria-label="Previous slide">&larr;</button>
     <button type="button" class="nav-btn" id="next-slide" aria-label="Next slide">&rarr;</button>
   </div>
