@@ -71,6 +71,10 @@ test("serves the demo, analyzer, threats map, and browser scripts", async () => 
   assert.match(slidesHtml, /How the two agents check a message/);
   assert.match(slidesHtml, /phone-letter-shock\.mp4/);
   assert.match(slidesHtml, /phone-threat-shock\.mp4/);
+  const threatsHtml = await (await fetch(`${base}/threats.html`)).text();
+  assert.match(threatsHtml, /Top 10 countries right now/);
+  assert.match(threatsHtml, /id="canada-panel"/);
+  assert.match(threatsHtml, /id="show-all-countries"/);
   assert.match(slidesHtml, /live threats map/);
   assert.match(slidesHtml, /Deepiga Ganesan/);
   assert.match(slidesHtml, /Thais Lima/);
@@ -80,6 +84,18 @@ test("serves the demo, analyzer, threats map, and browser scripts", async () => 
   const health = await fetch(`${base}/healthz`);
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { status: "ok" });
+});
+
+test("serves slide videos with byte ranges so browsers can play them", async () => {
+  const full = await fetch(`${base}/assets/pitch/phone-letter-shock.mp4`);
+  assert.equal(full.status, 200);
+  assert.equal(full.headers.get("accept-ranges"), "bytes");
+  const size = Number(full.headers.get("content-length"));
+  assert.ok(size > 1000);
+  const partial = await fetch(`${base}/assets/pitch/phone-threat-shock.mp4`, { headers: { Range: "bytes=0-1" } });
+  assert.equal(partial.status, 206);
+  assert.equal(partial.headers.get("content-range"), `bytes 0-1/${Number(partial.headers.get("content-range").split("/")[1])}`);
+  assert.equal((await partial.arrayBuffer()).byteLength, 2);
 });
 
 test("does not serve arbitrary or private files", async () => {

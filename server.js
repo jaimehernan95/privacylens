@@ -62,16 +62,78 @@ const SYSTEM_PROMPT = [
 
 let threatCache = { expiresAt: 0, payload: null };
 
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://privacylens-8vbz.onrender.com blob: data:; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+  "Cache-Control": "no-store"
+};
+
 function respond(res, status, body, contentType = "application/json; charset=utf-8", extraHeaders = {}) {
+  const payload = body == null ? "" : body;
+  const length = Buffer.isBuffer(payload) ? payload.length : Buffer.byteLength(String(payload));
   res.writeHead(status, {
     "Content-Type": contentType,
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
-    "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://privacylens-8vbz.onrender.com blob: data:; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
-    "Cache-Control": "no-store",
+    "Content-Length": length,
+    ...SECURITY_HEADERS,
     ...extraHeaders
   });
-  res.end(body);
+  res.end(payload);
+}
+
+function parseByteRange(rangeHeader, size) {
+  if (!rangeHeader) return null;
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(String(rangeHeader).trim());
+  if (!match) return { error: true };
+  let start = match[1] === "" ? null : Number(match[1]);
+  let end = match[2] === "" ? null : Number(match[2]);
+  if (start === null && end === null) return { error: true };
+  if (start === null) {
+    const suffix = end;
+    if (!Number.isInteger(suffix) || suffix <= 0) return { error: true };
+    start = Math.max(0, size - suffix);
+    end = size - 1;
+  } else {
+    if (!Number.isInteger(start) || start < 0 || start >= size) return { error: true };
+    if (end === null || end >= size) end = size - 1;
+    if (!Number.isInteger(end) || end < start) return { error: true };
+  }
+  return { start, end };
+}
+
+async function serveStatic(req, res, filePath, contentType) {
+  const fullPath = path.join(__dirname, filePath);
+  const body = await fs.readFile(fullPath);
+  const size = body.length;
+  const range = parseByteRange(req.headers.range, size);
+  if (range?.error) {
+    res.writeHead(416, {
+      "Content-Type": contentType,
+      "Content-Range": `bytes */${size}`,
+      "Accept-Ranges": "bytes",
+      "Content-Length": 0,
+      ...SECURITY_HEADERS
+    });
+    return res.end();
+  }
+  if (range) {
+    const chunk = body.subarray(range.start, range.end + 1);
+    res.writeHead(206, {
+      "Content-Type": contentType,
+      "Content-Length": chunk.length,
+      "Content-Range": `bytes ${range.start}-${range.end}/${size}`,
+      "Accept-Ranges": "bytes",
+      ...SECURITY_HEADERS
+    });
+    return res.end(req.method === "HEAD" ? "" : chunk);
+  }
+  res.writeHead(200, {
+    "Content-Type": contentType,
+    "Content-Length": size,
+    "Accept-Ranges": "bytes",
+    ...SECURITY_HEADERS
+  });
+  return res.end(req.method === "HEAD" ? "" : body);
 }
 
 function readJsonBody(req, maxBytes = 32768) {
@@ -401,8 +463,7 @@ const server = http.createServer(async (req, res) => {
   const file = files[pathname];
   if (!file) return respond(res, 404, "Not found", "text/plain; charset=utf-8");
   try {
-    const body = await fs.readFile(path.join(__dirname, file[0]));
-    return respond(res, 200, req.method === "HEAD" ? "" : body, file[1]);
+    return await serveStatic(req, res, file[0], file[1]);
   } catch (error) {
     return respond(res, 500, "Unable to load page", "text/plain; charset=utf-8");
   }

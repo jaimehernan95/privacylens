@@ -68,6 +68,11 @@ const ctx = canvas.getContext("2d");
 const feedStatus = document.getElementById("feed-status");
 const selectedRegion = document.getElementById("selected-region");
 const countryList = document.getElementById("country-list");
+const countryListAll = document.getElementById("country-list-all");
+const showAllCountriesBtn = document.getElementById("show-all-countries");
+const canadaCount = document.getElementById("canada-count");
+const canadaMeta = document.getElementById("canada-meta");
+const canadaJump = document.getElementById("canada-jump");
 const cveList = document.getElementById("cve-list");
 const toggleSpinBtn = document.getElementById("toggle-spin");
 
@@ -453,7 +458,7 @@ function drawGlobe() {
       const lx = p.x + baseR + 7;
       const ly = p.y + 4;
       const overlaps = placedLabels.some(([ox, oy]) => Math.abs(ox - lx) < 58 && Math.abs(oy - ly) < 18);
-      if (isSel || (m.count >= 4 && !overlaps)) {
+      if (isSel || m.code === "CA" || ((m.count >= 2 || activeMarkers.indexOf(m) < 10) && !overlaps)) {
         placedLabels.push([lx, ly]);
         ctx.font = "700 12px -apple-system, BlinkMacSystemFont, sans-serif";
         ctx.fillStyle = "#ffffff";
@@ -488,7 +493,7 @@ function animate() {
       velLon *= 0.92;
       velLat *= 0.92;
     } else if (autoSpin) {
-      rotLon = ((rotLon + 0.14 + 180) % 360) - 180;
+      rotLon = ((rotLon + 0.08 + 180) % 360) - 180;
     }
   }
   pulsePhase += 0.06;
@@ -655,10 +660,14 @@ async function loadThreats() {
 
     activeMarkers = [];
     countryList.replaceChildren();
+    countryListAll.replaceChildren();
+    countryListAll.hidden = true;
+    showAllCountriesBtn.hidden = true;
+    showAllCountriesBtn.textContent = "Show all countries";
     for (const c of (data.countries || [])) {
       const coords = COUNTRY_COORDS[c.code];
       if (!coords) continue;
-      const marker = {
+      activeMarkers.push({
         code: c.code,
         name: coords.name,
         lat: coords.lat,
@@ -666,37 +675,23 @@ async function loadThreats() {
         count: c.count,
         sectors: c.sectors || [],
         latestDate: c.latestDate || ""
-      };
-      activeMarkers.push(marker);
-
-      const li = document.createElement("li");
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "country-btn";
-      btn.dataset.code = marker.code;
-      btn.setAttribute("aria-pressed", "false");
-
-      const left = document.createElement("span");
-      const title = document.createElement("strong");
-      title.textContent = `${marker.name} (${marker.code})`;
-      const meta = document.createElement("span");
-      meta.className = "country-meta";
-      meta.textContent = marker.sectors.join(" · ") || "Reported activity";
-      left.append(title, meta);
-
-      const pill = document.createElement("span");
-      pill.className = "count-pill";
-      pill.textContent = `${marker.count}`;
-
-      btn.append(left, pill);
-      btn.addEventListener("click", () => selectCountry(marker, true));
-      li.append(btn);
-      countryList.append(li);
+      });
     }
+
+    const featured = [];
+    for (const marker of activeMarkers) {
+      if (featured.length < 10 || marker.code === "CA") featured.push(marker);
+    }
+    for (const marker of featured) countryList.append(countryItem(marker));
+    for (const marker of activeMarkers) {
+      if (!featured.includes(marker)) countryListAll.append(countryItem(marker));
+    }
+    if (countryListAll.children.length) showAllCountriesBtn.hidden = false;
 
     if (!activeMarkers.length) {
       countryList.innerHTML = '<li class="muted-item">No mappable country counts returned right now.</li>';
     }
+    renderCanadaPanel(activeMarkers.find(marker => marker.code === "CA") || null);
 
     cveList.replaceChildren();
     for (const cve of (data.recentCves || [])) {
@@ -716,9 +711,65 @@ async function loadThreats() {
     feedStatus.classList.add("is-offline");
     feedStatus.innerHTML = '<span class="pulse-red" aria-hidden="true"></span> Live feeds loading/offline — open https://privacylens-8vbz.onrender.com/threats.html';
     countryList.innerHTML = '<li class="muted-item">Could not reach live public feeds right now. Click Refresh or open the live Render URL.</li>';
+    countryListAll.replaceChildren();
+    countryListAll.hidden = true;
+    showAllCountriesBtn.hidden = true;
+    canadaCount.textContent = "—";
+    canadaMeta.textContent = "Canada counts are unavailable until the live feed returns.";
+    canadaJump.hidden = true;
     cveList.innerHTML = '<li class="muted-item">Could not load CISA KEV entries right now.</li>';
   }
 }
+
+function countryItem(marker) {
+  const li = document.createElement("li");
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "country-btn";
+  btn.dataset.code = marker.code;
+  btn.setAttribute("aria-pressed", String(selectedCode === marker.code));
+
+  const left = document.createElement("span");
+  const title = document.createElement("strong");
+  title.textContent = `${marker.name} (${marker.code})`;
+  const meta = document.createElement("span");
+  meta.className = "country-meta";
+  meta.textContent = marker.sectors.join(" · ") || "Reported activity";
+  left.append(title, meta);
+
+  const pill = document.createElement("span");
+  pill.className = "count-pill";
+  pill.textContent = `${marker.count}`;
+
+  btn.append(left, pill);
+  btn.addEventListener("click", () => selectCountry(marker, true));
+  li.append(btn);
+  return li;
+}
+
+function renderCanadaPanel(marker) {
+  if (!marker) {
+    canadaCount.textContent = "0";
+    canadaMeta.textContent = "No Canada reports in this latest public batch.";
+    canadaJump.hidden = true;
+    return;
+  }
+  canadaCount.textContent = `${marker.count} recent report${marker.count === 1 ? "" : "s"}`;
+  const sectors = marker.sectors.length ? marker.sectors.join(" · ") : "Reported activity";
+  canadaMeta.textContent = marker.latestDate ? `${sectors} · latest ${marker.latestDate}` : sectors;
+  canadaJump.hidden = false;
+}
+
+showAllCountriesBtn.addEventListener("click", () => {
+  const open = countryListAll.hidden;
+  countryListAll.hidden = !open;
+  showAllCountriesBtn.textContent = open ? "Hide extra countries" : "Show all countries";
+});
+
+canadaJump.addEventListener("click", () => {
+  const marker = activeMarkers.find(item => item.code === "CA");
+  if (marker) selectCountry(marker, true);
+});
 
 document.getElementById("refresh-feeds").addEventListener("click", loadThreats);
 

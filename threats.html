@@ -100,19 +100,31 @@
     <section class="wrap feed-breakdown" aria-label="Live feed details">
       <div class="breakdown-grid">
         <div class="panel-card">
-          <h2>Recent reported incidents by country</h2>
-          <p class="panel-sub">Click any country to spin the globe straight to that region. Aggregated counts and sectors only.</p>
-          <ul class="country-list" id="country-list">
+          <h2>Top 10 countries right now</h2>
+          <p class="panel-sub">Latest public reports, grouped by country. This free feed does not include cities. Click a country to spin the globe.</p>
+          <ul class="country-list country-list-top" id="country-list">
             <li class="muted-item">Loading live country counts&hellip;</li>
           </ul>
+          <button type="button" class="show-all-btn" id="show-all-countries" hidden>Show all countries</button>
+          <ul class="country-list" id="country-list-all" hidden></ul>
         </div>
 
-        <div class="panel-card">
-          <h2>Latest actively exploited vulnerabilities (CISA KEV)</h2>
-          <p class="panel-sub">Confirmed software flaws actively exploited in the wild.</p>
-          <ul class="cve-list" id="cve-list">
-            <li class="muted-item">Loading recent CISA entries&hellip;</li>
-          </ul>
+        <div class="breakdown-side">
+          <div class="panel-card canada-card" id="canada-panel">
+            <h2>Canada</h2>
+            <p class="panel-sub">Always shown, even when Canada is outside the top 10.</p>
+            <p class="canada-count" id="canada-count">Loading&hellip;</p>
+            <p class="canada-meta" id="canada-meta">Checking the latest public reports.</p>
+            <button type="button" class="canada-jump" id="canada-jump" hidden>Show Canada on the globe</button>
+          </div>
+
+          <div class="panel-card">
+            <h2>Latest actively exploited vulnerabilities (CISA KEV)</h2>
+            <p class="panel-sub">Confirmed software flaws actively exploited in the wild.</p>
+            <ul class="cve-list" id="cve-list">
+              <li class="muted-item">Loading recent CISA entries&hellip;</li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>

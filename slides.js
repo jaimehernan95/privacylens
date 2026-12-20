@@ -27,11 +27,23 @@ function playSlideSound() {
   setTimeout(() => tone(659.25, 0.16, "sine", 0.03), 70);
 }
 
+function playSceneVideos() {
+  document.querySelectorAll(".scene-row video").forEach(video => {
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.loop = true;
+    const attempt = video.play();
+    if (attempt && typeof attempt.catch === "function") attempt.catch(() => {});
+  });
+}
+
 function show(n, withSound = true) {
   const next = Math.max(0, Math.min(slides.length - 1, n));
   if (next === idx && withSound) return;
   idx = next;
   slides.forEach((slide, i) => slide.classList.toggle("active", i === idx));
+  if (idx === 0) playSceneVideos();
   if (withSound) playSlideSound();
 }
 
@@ -45,8 +57,13 @@ soundToggle.addEventListener("click", () => {
 document.getElementById("prev-slide").addEventListener("click", () => show(idx - 1));
 document.getElementById("next-slide").addEventListener("click", () => show(idx + 1));
 document.getElementById("deck").addEventListener("click", event => {
-  if (event.target.closest("a, button")) return;
+  if (event.target.closest("a, button, video")) return;
   show(idx + 1);
+});
+
+playSceneVideos();
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && idx === 0) playSceneVideos();
 });
 document.addEventListener("keydown", event => {
   if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
