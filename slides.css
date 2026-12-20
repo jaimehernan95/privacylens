@@ -69,8 +69,8 @@ h2 { font-size: clamp(1.7rem, 3.2vw, 2.8rem); line-height: 1.08; letter-spacing:
 .scene-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .scene-row figure { margin: 0; }
 .scene-row img, .scene-row video { display: block; width: 100%; height: 210px; object-fit: cover; border-radius: 14px; background: #14261c; }
-.scene-row figure:first-child video { object-position: 32% 48%; }
-.scene-row figure:last-child video { object-position: 70% 55%; }
+.scene-row figure:first-child img, .scene-row figure:first-child video { object-position: 32% 48%; }
+.scene-row figure:last-child img, .scene-row figure:last-child video { object-position: 70% 55%; }
 .scene-row figcaption { margin-top: 6px; color: #dce8e1; font-size: .86rem; font-weight: 700; }
 
 .app-phone {

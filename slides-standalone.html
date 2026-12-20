@@ -76,8 +76,8 @@ h2 { font-size: clamp(1.7rem, 3.2vw, 2.8rem); line-height: 1.08; letter-spacing:
 .scene-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .scene-row figure { margin: 0; }
 .scene-row img, .scene-row video { display: block; width: 100%; height: 210px; object-fit: cover; border-radius: 14px; background: #14261c; }
-.scene-row figure:first-child video { object-position: 32% 48%; }
-.scene-row figure:last-child video { object-position: 70% 55%; }
+.scene-row figure:first-child img, .scene-row figure:first-child video { object-position: 32% 48%; }
+.scene-row figure:last-child img, .scene-row figure:last-child video { object-position: 70% 55%; }
 .scene-row figcaption { margin-top: 6px; color: #dce8e1; font-size: .86rem; font-weight: 700; }
 
 .app-phone {
@@ -194,11 +194,11 @@ h2 { font-size: clamp(1.7rem, 3.2vw, 2.8rem); line-height: 1.08; letter-spacing:
           <p class="mini-label">Check a text, an email, or a paper letter on your phone.</p>
           <div class="scene-row">
             <figure>
-              <video src="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/pitch/phone-letter-shock.mp4" poster="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/pitch/phone-letter-check.jpg" autoplay muted loop playsinline preload="auto" aria-label="A fictional older woman reads a paper letter on her phone, then looks concerned"></video>
+              <img src="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/pitch/phone-letter-shock.webp" alt="A fictional older woman reads a paper letter on her phone, then looks concerned">
               <figcaption>Paper letter, then worry</figcaption>
             </figure>
             <figure>
-              <video src="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/pitch/phone-threat-shock.mp4" poster="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/pitch/phone-email-check.jpg" autoplay muted loop playsinline preload="auto" aria-label="A fictional person looks at a phone, then reacts after a suspicious email arrives"></video>
+              <img src="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/pitch/phone-threat-shock.webp" alt="A fictional person looks at a phone, then reacts after a suspicious email arrives">
               <figcaption>Email threat, then shock</figcaption>
             </figure>
           </div>
@@ -560,23 +560,11 @@ function playSlideSound() {
   setTimeout(() => tone(659.25, 0.16, "sine", 0.03), 70);
 }
 
-function playSceneVideos() {
-  document.querySelectorAll(".scene-row video").forEach(video => {
-    video.muted = true;
-    video.defaultMuted = true;
-    video.playsInline = true;
-    video.loop = true;
-    const attempt = video.play();
-    if (attempt && typeof attempt.catch === "function") attempt.catch(() => {});
-  });
-}
-
 function show(n, withSound = true) {
   const next = Math.max(0, Math.min(slides.length - 1, n));
   if (next === idx && withSound) return;
   idx = next;
   slides.forEach((slide, i) => slide.classList.toggle("active", i === idx));
-  if (idx === 0) playSceneVideos();
   if (withSound) playSlideSound();
 }
 
@@ -590,13 +578,8 @@ soundToggle.addEventListener("click", () => {
 document.getElementById("prev-slide").addEventListener("click", () => show(idx - 1));
 document.getElementById("next-slide").addEventListener("click", () => show(idx + 1));
 document.getElementById("deck").addEventListener("click", event => {
-  if (event.target.closest("a, button, video")) return;
+  if (event.target.closest("a, button")) return;
   show(idx + 1);
-});
-
-playSceneVideos();
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && idx === 0) playSceneVideos();
 });
 document.addEventListener("keydown", event => {
   if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
