@@ -15,6 +15,15 @@ test("result screen uses fixed spec labels and headlines", () => {
   assert.equal(green.label, "NO WARNING SIGNS FOUND");
   assert.equal(green.do_now, "Nothing urgent.");
   assert.match(green.disclaimer, /Not legal advice/);
+  assert.equal(red.next_step.safe.label, "I will not reply or click");
+  assert.equal(green.next_step.safe.label, "I will still check another way");
+});
+
+test("result screen offers a category-aware next step", () => {
+  const notice = "By creating an account, you consent to Larkfield Market's collection of your name, shipping address, payment card details (stored for faster checkout) and disclosure to selected marketing partners, subject to commercially reasonable safeguards.";
+  const breach = "Lakeside Public Library is writing about unauthorized access. Former staff social insurance numbers and home addresses may have been exposed.";
+  assert.equal(screenFor(analyzeText(notice), notice).next_step.already.label, "I already signed up");
+  assert.equal(screenFor(analyzeText(breach), breach).next_step.safe.label, "I will not reply to messages about this");
 });
 
 test("quotes that don't match the upload show as unverified", () => {

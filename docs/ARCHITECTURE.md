@@ -8,7 +8,7 @@ flowchart LR
         Upload["Upload file (TXT, MD, HTML, CSV, Images)"]
         Camera["Camera: QR (jsQR) + Text Capture / Take Photo"]
         OCR["Tesseract.js v5 WASM (self-hosted in vendor/tesseract/)"]
-        Card["4-Part Risk Card + Orchestrator/Reviewer Approval & Confidence"]
+        Card["Risk card + next-step choice + Orchestrator/Reviewer Approval & Confidence"]
     end
 
     subgraph Server["Node.js Server (server.js — zero npm dependencies)"]
@@ -51,4 +51,4 @@ flowchart LR
 | Analysis Engine | Live AI if `AI_API_KEY` is configured | Deterministic Rule-Based Engine + Reviewer (explicitly labeled on card) |
 | MCP Server | Real JSON-RPC 2.0 at `POST /mcp` | Exposes `initialize`, `tools/list`, `tools/call` |
 | Threat Feeds | Real live public feeds via `GET /api/threats` | 5-min server cache; honest offline state if unreachable |
-| Storage | None for user text or images | Optional read-only Supabase table for fictional examples |
+| Storage | None for user text or images | Optional read-only Supabase table for fictional examples; local examples if Supabase is unset or restoring |

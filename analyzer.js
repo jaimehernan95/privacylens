@@ -477,6 +477,53 @@
   const REPORT_SCAMS = "Report scams: Canadian Anti-Fraud Centre, 1-888-495-8501.";
   const REPORT_SIN = "SIN shared: Service Canada, 1-866-274-6627.";
 
+  const NEXT_STEPS = {
+    suspicious_message: {
+      prompt: "What will you do next?",
+      safe: {
+        label: "I will not reply or click",
+        followup: "Good. If you still need to check, use a website or phone number you already trust."
+      },
+      already: {
+        label: "I already shared details",
+        followup: "Stop contact. If you typed a password, SIN, or card number, use official contact details you already know and report it."
+      }
+    },
+    privacy_notice: {
+      prompt: "What will you do next?",
+      safe: {
+        label: "I will review before I agree",
+        followup: "Look for a saved card, marketing sharing, and how long the store keeps your data before you continue."
+      },
+      already: {
+        label: "I already signed up",
+        followup: "Check account settings for a saved card and marketing options. You can ask the business what it holds about you."
+      }
+    },
+    breach_notice: {
+      prompt: "What will you do next?",
+      safe: {
+        label: "I will not reply to messages about this",
+        followup: "Watch for follow-up scams. If sensitive IDs may be involved, ask Equifax and TransUnion about a fraud alert."
+      },
+      already: {
+        label: "I already replied or clicked",
+        followup: "Stop contact. Change any password you shared, use official contact details you already know, and report it."
+      }
+    },
+    no_issue: {
+      prompt: "What will you do next?",
+      safe: {
+        label: "I will still check another way",
+        followup: "If anything feels off, contact the organization using a website or phone number you already trust."
+      },
+      already: {
+        label: "I already shared details",
+        followup: "Even if this check found no warning signs, stop contact if you shared a password, SIN, or card number, and use official contact details you already know."
+      }
+    }
+  };
+
   function screenFor(card, sourceText) {
     const level = ["red", "yellow", "green"].includes(card?.risk_level) ? card.risk_level : "yellow";
     const meta = SCREEN_LEVELS[level];
@@ -539,7 +586,8 @@
       do_now: doNow,
       keep_an_eye_on: isBreach && level === "red" && !moneyData ? "Your credit report and scam messages that mention this breach." : actions.later,
       report,
-      disclaimer: meta.disclaimer
+      disclaimer: meta.disclaimer,
+      next_step: NEXT_STEPS[category] || NEXT_STEPS.no_issue
     };
   }
 

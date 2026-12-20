@@ -1,58 +1,25 @@
 # PrivacyLens
 
-**Understand privacy text before you act.** Built by Team 07 for the Toronto Public Library AI for Digital Rights Hackathon (December 12, 2026).
+**Understand privacy text before you act.** PrivacyLens helps everyday residents, newcomers, and seniors read a fictional message, privacy notice, or breach letter in plain language.
 
-[Live Demo](https://privacylens-8vbz.onrender.com/) · [Live Global Threats Globe](https://privacylens-8vbz.onrender.com/threats.html) · [Presentation Slides](https://privacylens-8vbz.onrender.com/slides.html) · [Architecture](docs/ARCHITECTURE.md)
+![PrivacyLens result card after checking a fictional suspicious text](docs/assets/privacylens-demo.png)
 
-## The problem
+- Check a fictional file, screenshot, or camera scan and get a red, yellow, or green result card
+- See what the text is, what looks suspicious, and what to do now and later
+- Choose a next step on the result card; that choice stays on the page and is not stored
+- Try three built-in examples even if the network or database is unavailable
 
-Everyday residents—especially newcomers and seniors—meet personal-data decisions in three moments written against them:
-- **Suspicious messages:** urgent texts or delivery pretexts with lookalike links (`rn`→`m`, mixed alphabets, defanged domains) designed to create panic.
-- **Privacy notices:** dense online store fine print that hides saved payment cards, marketing partner sharing, and missing retention periods.
-- **Breach notices:** regulator-style updates that often omit discovery dates or leave exposure unclear.
+## Demo
 
-Encryption is the last line of defense—but once someone is pressured into typing a SIN, password, or card number, encryption cannot undo exposure. **Awareness has to come first.**
+- Live: [https://privacylens-8vbz.onrender.com/](https://privacylens-8vbz.onrender.com/)
+- How it works: [https://privacylens-8vbz.onrender.com/how-it-works.html](https://privacylens-8vbz.onrender.com/how-it-works.html)
+- Presentation slides: [https://privacylens-8vbz.onrender.com/slides.html](https://privacylens-8vbz.onrender.com/slides.html) · Team 07: Deepiga Ganesan, Thais Lima, Vidhula Kooreti, Jaime Achircano
+- Slide pictures and the logo are stored in this repository under `assets/` and served by the same site.
+- Source: [https://github.com/jaimehernan95/privacylens](https://github.com/jaimehernan95/privacylens)
 
-## What works today
+Team 07 already presented this live at the Toronto Public Library AI for Digital Rights Hackathon on December 12, 2026. The live site and slides are the current demo.
 
-- **Three fictional examples:** Suspicious message (`Service Canada` SIN pretext), Privacy notice (`Larkfield Market` online store sign-up), and Breach notice (`Lakeside Public Library`). Try them from the homepage drop zone, or preview them on **How it works** without risk colours. Risk colours appear on results for an upload, scan, or homepage example check.
-- **Upload file (multi-format) & Camera Scan:**
-  - Accepts screenshots and photos (`PNG`, `JPG`, `WebP`, `GIF`, `BMP`) read **on-device** via self-hosted **Tesseract.js v5** (`vendor/tesseract/`) — images never leave the browser.
-  - Accepts text files (`TXT`, `MD`, `HTML`, `CSV`, `LOG`), including Windows UTF-16 `.txt` files.
-  - Live camera supports **QR scanning** (`jsQR`), **Capture & read text**, and **Take photo** (native phone camera autofocus).
-- **Two-stage MCP Agent Pipeline (`POST /api/analyze` & `POST /mcp`):**
-  1. **Orchestrator (`privacylens_orchestrate`):** Uses live AI when an organizer-approved `AI_API_KEY` is configured, or falls back automatically to the built-in deterministic rule engine (catching delivery pretexts, lookalike domains, `rn`→`m` / `0`→`o` / `1`→`l` swaps, mixed-alphabet Cyrillic/Latin homoglyphs, hidden zero-width characters, `@` redirect URLs, and unusual symbol insertions like `-@`).
-  2. **Policy & Quote Reviewer (`privacylens_review`):** Verifies every quote verbatim against the source text, enforces no-legal-advice and no-"guaranteed safe" guardrails, attaches fixed-table **Do now** and **Keep an eye on** actions (PIPEDA/OPC for businesses, MFIPPA/IPC for municipal bodies, CAFC/Service Canada/Equifax/TransUnion), and outputs **Approval status** + **Confidence score**.
-- **Red / Yellow / Green 4-part result card:** Risk colour + accessible shape icon, **What you uploaded → What it's asking → Do now → Keep an eye on**, verified quotes, and a mandatory disclaimer on Green (`No issue spotted`) cards.
-- **Live Global Threats Globe (`threats.html`):** Interactive WebGL NASA Blue Marble + Night Earth 3D globe centered on **Toronto, Canada** (green beacon) with mouse/touch drag and zoom. Displays live, free, no-key public security feeds (`CISA KEV`, `SANS ISC`, and aggregated country/sector counts from `ransomware.live`). Country markers show reported counts and global scanner pulses—**never fabricated country-to-country flight paths**.
-- **Header Share & QR modal:** One-tap Share button and QR popup sharing only the page address.
-
-## How it works
-
-```mermaid
-flowchart LR
-    subgraph Browser["Resident Browser (On-Device)"]
-        Input["Upload file / Screenshot / Camera Scan / 3 Examples"]
-        OCR["Tesseract.js OCR + jsQR (on device)"]
-        UI["Red/Yellow/Green 4-Part Card + Approval & Confidence"]
-    end
-
-    subgraph Server["Node.js Server (server.js)"]
-        Orch["MCP Agent 1: Orchestrator (Live AI if key set, else Rule Engine)"]
-        Rev["MCP Agent 2: Policy & Quote Reviewer (verifies quotes + guardrails)"]
-        Rules["Fixed Action Tables (PIPEDA/OPC, MFIPPA/IPC, CAFC)"]
-        Threats["GET /api/threats (CISA KEV + SANS ISC + ransomware.live)"]
-    end
-
-    Input --> OCR --> Orch
-    Input --> Orch
-    Orch --> Rev --> Rules --> UI
-    Threats -.->|"Toronto-centered 3D Earth"| UI
-```
-
-## Run locally
-
-Requires Node.js 20 or later (zero npm package installs needed):
+## Install / run
 
 ```sh
 git clone https://github.com/jaimehernan95/privacylens.git
@@ -60,12 +27,41 @@ cd privacylens
 npm start
 ```
 
-Open <http://localhost:3000>. Run automated tests with `npm test` (routes, slides assets, USPS delivery detection, store privacy notice, breach notice, homoglyph/lookalike spoofing, no-issue green disclaimer, and MCP JSON-RPC 2.0 endpoints).
+Requires Node.js 20 or later. No npm install is needed. The demo works with no paid API keys: analysis falls back to the built-in rule engine, and the three fictional examples stay available locally.
 
-## Honest limits & privacy guarantees
+Optional settings are listed in [`.env.example`](.env.example). Copy that file only if you want live AI or the optional Supabase example table.
 
-- **Not legal advice:** PrivacyLens summarizes what a text says and links to general public resources.
-- **Green does not mean "guaranteed safe":** Green means none of the warning patterns checked by this tool matched.
-- **Live AI vs. Rule Engine:** Every card clearly labels whether it ran with `LIVE AI`, `RULE-BASED CHECK`, or `PREPARED DEMO`. Without an `AI_API_KEY` set on Render, uploads use the rule-based engine + Reviewer.
-- **OCR limits:** Basic on-device OCR reads printed and screen text well, but small handwritten pen marks added onto paper (such as `-@`) can be missed by OCR; physical tampering detection needs a specialized document-forensics model.
-- **Privacy:** Fictional examples only. Images stay on your device for OCR. Text sent to `/api/analyze` is not stored or logged by our server. No user accounts or server-side history.
+```sh
+npm test
+```
+
+## Use
+
+1. Open the homepage and choose **Suspicious text**, **Store sign-up**, or **Breach notice**, or upload a fictional screenshot or text file.
+2. Read the result card: risk level, what the text is, what looks suspicious, and what to do now and later.
+3. Choose a next step, such as **I will not reply or click**. The follow-up stays on the page. Then use **Check another file** to try again.
+
+## How it works
+
+The browser reads images on the device. Text is checked by a two-stage pipeline: an orchestrator classifies the text, then a reviewer verifies quotes and applies fixed action tables. If `AI_API_KEY` is missing, the same pipeline uses the built-in rule engine.
+
+Optional Supabase storage holds only the three public fictional examples. If that table is restoring or unreachable, PrivacyLens serves the built-in examples instead.
+
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/UI.md](docs/UI.md)
+
+## Limitations
+
+- Fictional examples only. Do not upload or scan real personal information.
+- Not legal advice. Green means no warning signs matched; it does not confirm a message is safe.
+- PDF and Word files are not supported yet. Use a screenshot or plain text.
+- On-device text reading can miss small handwriting or faint print.
+- Live AI is used only when an organizer-approved key is configured. Otherwise every check is rule-based.
+- Uploaded text is not stored. There are no accounts and no history.
+
+## Security
+
+Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+MIT

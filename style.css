@@ -13,8 +13,9 @@ body { margin: 0; }
 /* Header */
 .site-header { background: #ffffff; border-bottom: 1px solid #e5e8e4; position: sticky; top: 0; z-index: 10; }
 .header-inner { min-height: 74px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.brand { color: #1d2420; font-size: 1.35rem; font-weight: 800; letter-spacing: -.04em; text-decoration: none; white-space: nowrap; }
+.brand { display: inline-flex; align-items: center; gap: 8px; color: #1d2420; font-size: 1.35rem; font-weight: 800; letter-spacing: -.04em; text-decoration: none; white-space: nowrap; }
 .brand span { color: #265941; }
+.brand-logo { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
 .header-nav { display: flex; align-items: center; gap: 10px; }
 .nav-icon-btn {
   display: inline-flex;
@@ -408,7 +409,22 @@ h1 {
 .now-later dt { font-weight: 750; color: #26382e; }
 .now-later dd { margin: 0; color: #36453c; }
 .part-block .report-line { margin: 14px 0 0; padding-top: 10px; border-top: 1px dashed #e0e6e1; font-size: .86rem; font-weight: 650; color: #26382e; }
+.next-step { margin-top: 20px; padding-top: 16px; border-top: 1px solid #e8ece8; }
+.next-step h4 { margin-bottom: 12px; }
+.next-step-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.next-step-actions .action-button,
+.next-step-actions .secondary-button { min-height: 44px; }
+.next-step-actions .action-button[aria-pressed="true"] { background: #1d4633; border-color: #1d4633; }
+.next-step-actions .secondary-button[aria-pressed="true"] { background: #eaf2ed; }
+.next-step-result { margin: 12px 0 0; font-size: .92rem; color: #26382e; }
+.next-step-result[hidden] { display: none; }
+.next-step-note { margin: 8px 0 0; font-size: .78rem; color: #5d6c63; }
 .result-footnote { margin: 18px 0 0; font-size: .78rem; color: #5d6c63; }
+@media (max-width: 520px) {
+  .next-step-actions { flex-direction: column; }
+  .next-step-actions .action-button,
+  .next-step-actions .secondary-button { width: 100%; }
+}
 @media (max-width: 520px) { .now-later { grid-template-columns: 1fr; gap: 2px; } .now-later dd { margin-bottom: 8px; } }
 .report-item { display: block; } .report-item + .report-item { margin-top: 4px; }
 

@@ -3,6 +3,7 @@ const emptyState = document.getElementById("empty-state");
 const actionStatus = document.getElementById("action-status");
 const resultsBox = document.getElementById("results");
 const setText = (id, value) => { document.getElementById(id).textContent = value; };
+let currentNextStep = null;
 
 function scrollToEl(el) {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -54,6 +55,8 @@ function renderCard(card, sourceMeta) {
     return span;
   }));
   reportEl.hidden = !screen.report.length;
+
+  renderNextStep(screen.next_step);
 
   setText("result-footnote", `${screen.disclaimer} Nothing you upload is stored.`);
 
@@ -127,9 +130,43 @@ async function decodeTextFile(file) {
 
 window.PrivacyLensApp = { analyzeAndShow };
 
+function renderNextStep(nextStep) {
+  currentNextStep = nextStep || null;
+  const section = document.getElementById("next-step");
+  const result = document.getElementById("next-step-result");
+  const safeBtn = document.getElementById("next-safe");
+  const alreadyBtn = document.getElementById("next-already");
+  if (!section || !safeBtn || !alreadyBtn || !result) return;
+
+  result.hidden = true;
+  result.textContent = "";
+  safeBtn.setAttribute("aria-pressed", "false");
+  alreadyBtn.setAttribute("aria-pressed", "false");
+
+  if (!currentNextStep?.safe || !currentNextStep?.already) {
+    section.hidden = true;
+    return;
+  }
+
+  section.hidden = false;
+  setText("next-step-prompt", currentNextStep.prompt || "What will you do next?");
+  safeBtn.textContent = currentNextStep.safe.label;
+  alreadyBtn.textContent = currentNextStep.already.label;
+}
+
+function chooseNextStep(choice) {
+  if (!currentNextStep?.[choice]) return;
+  const result = document.getElementById("next-step-result");
+  document.getElementById("next-safe").setAttribute("aria-pressed", String(choice === "safe"));
+  document.getElementById("next-already").setAttribute("aria-pressed", String(choice === "already"));
+  result.hidden = false;
+  result.textContent = currentNextStep[choice].followup;
+}
+
 function resetCheck() {
   emptyState.hidden = false;
   resultsBox.hidden = true;
+  currentNextStep = null;
   actionStatus.textContent = "Your reviewed result will appear here as soon as you upload a fictional file or image, scan with the camera, or try one of the examples below.";
   document.querySelectorAll(".example-chip").forEach(chip => chip.setAttribute("aria-pressed", "false"));
   scrollToEl(document.getElementById("workspace"));
@@ -258,3 +295,8 @@ document.querySelectorAll(".example-chip").forEach(chip => {
 
 const checkAnother = document.getElementById("check-another");
 if (checkAnother) checkAnother.addEventListener("click", resetCheck);
+
+const nextSafe = document.getElementById("next-safe");
+const nextAlready = document.getElementById("next-already");
+if (nextSafe) nextSafe.addEventListener("click", () => chooseNextStep("safe"));
+if (nextAlready) nextAlready.addEventListener("click", () => chooseNextStep("already"));

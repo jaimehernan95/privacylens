@@ -22,6 +22,9 @@ test("serves the demo, analyzer, threats map, and browser scripts", async () => 
   const html = await page.text();
   assert.match(html, /Drop a fictional file here, or choose an example/);
   assert.match(html, /data-example="scam"/);
+  assert.match(html, /id="retry-scan"/);
+  assert.match(html, /id="next-step"/);
+  assert.match(html, /What will you do next\?/);
   assert.doesNotMatch(html, /data-sample=/);
   assert.match(html, /href="how-it-works.html">How does this work\?</);
   const how = await fetch(`${base}/how-it-works`);
@@ -53,6 +56,18 @@ test("serves the demo, analyzer, threats map, and browser scripts", async () => 
   assert.equal((await fetch(`${base}/vendor/tesseract/eng.traineddata.gz`)).status, 200);
   assert.equal((await fetch(`${base}/assets/earth-night.jpg`)).status, 200);
   assert.equal((await fetch(`${base}/assets/earth-blue-marble.jpg`)).status, 200);
+  assert.equal((await fetch(`${base}/assets/privacylens-result.png`)).status, 200);
+  assert.equal((await fetch(`${base}/assets/privacylens-logo.png`)).status, 200);
+  assert.equal((await fetch(`${base}/assets/pitch/linda.jpg`)).status, 200);
+  assert.equal((await fetch(`${base}/assets/fonts/SpaceGrotesk.ttf`)).status, 200);
+  assert.equal((await fetch(`${base}/assets/fonts/Inter.ttf`)).status, 200);
+  assert.match(slidesHtml, /Meet Linda/);
+  assert.match(slidesHtml, /Moments that matter/);
+  assert.match(slidesHtml, /Deepiga Ganesan/);
+  assert.match(slidesHtml, /Thais Lima/);
+  assert.match(slidesHtml, /Vidhula Kooreti/);
+  assert.match(slidesHtml, /Jaime Achircano/);
+  assert.match(slidesHtml, /id="sound-toggle"/);
   const health = await fetch(`${base}/healthz`);
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { status: "ok" });
@@ -65,7 +80,11 @@ test("does not serve arbitrary or private files", async () => {
 });
 
 test("keeps /api/examples and /api/threats read-only", async () => {
-  assert.equal((await fetch(`${base}/api/examples`)).status, 503);
+  const examples = await fetch(`${base}/api/examples`);
+  assert.equal(examples.status, 200);
+  const rows = await examples.json();
+  assert.deepEqual(rows.map(row => row.id).sort(), ["breach", "notice", "scam"]);
+  assert.ok(rows.every(row => row.content?.text && Array.isArray(row.content.do_now)));
   assert.equal((await fetch(`${base}/api/examples`, { method: "POST" })).status, 405);
   assert.equal((await fetch(`${base}/api/threats`, { method: "POST" })).status, 405);
 });
