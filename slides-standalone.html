@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PrivacyLens — Team 07 Presentation</title>
+<style>
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/fonts/SpaceGrotesk.ttf") format("truetype");
+  font-weight: 500 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/fonts/Inter.ttf") format("truetype");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --cream: #f7faf7;
+  --ink: #1d2420;
+  --muted: #4c5b52;
+  --teal: #265941;
+  --mint: #e7f3ee;
+  --gold: #f0c14d;
+  --navy: #1d3a2c;
+  --line: #d5ddd6;
+  --card: #ffffff;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #14261c; color: var(--ink); overflow: hidden; font-family: Inter, "Segoe UI", sans-serif; }
+h1, h2, h3 { font-family: "Space Grotesk", Inter, sans-serif; margin: 0; }
+.deck { width: 100vw; height: 100vh; display: grid; place-items: center; padding: 18px; }
+.slide {
+  display: none;
+  width: min(100%, calc((100vh - 36px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  background: var(--cream);
+  border-radius: 18px;
+  padding: clamp(22px, 3.2vw, 48px);
+  padding-bottom: clamp(28px, 4vw, 52px);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .35);
+  flex-direction: column;
+  justify-content: space-between;
+}
+.slide.active { display: flex; }
+.title-slide { background: radial-gradient(circle at 82% 42%, #2f6a4d 0%, #1d3a2c 48%, #14261c 100%); color: #f7faf7; }
+.kicker { font-size: clamp(.78rem, 1.1vw, .95rem); font-weight: 700; letter-spacing: .12em; color: var(--teal); text-transform: uppercase; margin: 0 0 10px; }
+.kicker.light, .sub.light, .slide-foot.light { color: #dce8e1; }
+h1 { font-size: clamp(2.4rem, 5vw, 4.6rem); line-height: .95; letter-spacing: -.04em; margin: 0 0 12px; }
+h1 span, h2 span { color: #8fd0c0; }
+.title-slide h1 span { color: #b7e0c8; }
+h2 { font-size: clamp(1.7rem, 3.2vw, 2.8rem); line-height: 1.08; letter-spacing: -.03em; margin: 0 0 16px; }
+.sub { font-size: clamp(1.05rem, 1.8vw, 1.45rem); color: var(--muted); max-width: 820px; margin: 0; line-height: 1.4; }
+.mini-label { margin: 18px 0 12px; color: #b7e0c8; font-weight: 700; }
+
+.brand-row { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: clamp(.78rem, 1.1vw, .95rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); }
+.brand-row.light { color: #dce8e1; }
+.brand-logo { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+
+.title-layout, .linda-layout, .example-layout, .product-layout, .close-layout, .next-layout {
+  display: grid;
+  gap: 22px;
+  align-items: center;
+}
+.title-layout { grid-template-columns: minmax(0, 1.2fr) minmax(220px, .7fr); }
+.close-layout { grid-template-columns: minmax(0, 1.15fr) minmax(220px, .7fr); }
+.linda-layout { grid-template-columns: minmax(220px, .8fr) minmax(0, 1.2fr); }
+.example-layout, .product-layout, .next-layout { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+
+.scene-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.scene-row figure { margin: 0; }
+.scene-row img, .scene-row video { display: block; width: 100%; height: 210px; object-fit: cover; border-radius: 14px; background: #14261c; }
+.scene-row figure:first-child video { object-position: 32% 48%; }
+.scene-row figure:last-child video { object-position: 70% 55%; }
+.scene-row figcaption { margin-top: 6px; color: #dce8e1; font-size: .86rem; font-weight: 700; }
+
+.app-phone {
+  background: #f7faf7;
+  color: var(--ink);
+  border: 8px solid #1d2420;
+  border-radius: 32px;
+  padding: 16px 14px 18px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .28);
+  justify-self: end;
+  width: min(100%, 280px);
+}
+.app-phone-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.app-phone-bar img { width: 28px; height: 28px; border-radius: 50%; }
+.app-kicker { margin: 0 0 8px; color: var(--teal); font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.app-risk { display: inline-block; margin: 0 0 8px; padding: 4px 8px; border-radius: 999px; background: #fde8e6; color: #b42318; font-size: .75rem; font-weight: 800; }
+.app-phone h3 { font-size: 1.15rem; margin: 0 0 8px; }
+.app-phone p { margin: 0 0 10px; color: var(--muted); font-size: .88rem; line-height: 1.4; }
+.app-next { font-weight: 700; color: var(--ink) !important; }
+.app-btn { display: inline-flex; padding: 8px 12px; border-radius: 999px; background: var(--teal); color: #fff; font-size: .78rem; font-weight: 750; }
+.close-phone { background: #fff; }
+
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.card, .step-card, .team-card, .pipe-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(14px, 1.6vw, 22px);
+}
+.card h3, .step-card h3, .pipe-card h3 { margin: 0 0 8px; font-size: clamp(1rem, 1.4vw, 1.25rem); }
+.card p, .card li, .step-card p, .pipe-card p { margin: 0; color: var(--muted); line-height: 1.45; font-size: clamp(.86rem, 1.15vw, 1.02rem); }
+.card ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+.quote { color: var(--ink) !important; font-weight: 700; margin-bottom: 8px !important; }
+.gold { margin-top: 14px !important; background: var(--gold); color: var(--ink) !important; font-weight: 800; border-radius: 10px; padding: 10px 12px; }
+.linkish { color: #2b59c3 !important; text-decoration: underline; margin: 8px 0 !important; }
+.closer { margin: 18px 0 0; font-family: "Space Grotesk", sans-serif; font-size: clamp(1.05rem, 1.6vw, 1.35rem); font-weight: 700; }
+.closer.teal { color: var(--teal); }
+.threat-note { margin: 10px 0 0; color: var(--muted); }
+.threat-note a { color: var(--teal); font-weight: 700; }
+
+.linda-figure { margin: 0; }
+.linda-figure { max-width: 280px; }
+.linda-figure img { display: block; width: 100%; max-width: 280px; height: auto; border-radius: 16px; object-fit: cover; }
+.linda-figure figcaption { margin-top: 10px; color: var(--muted); }
+.linda-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.linda-steps li { display: grid; grid-template-columns: minmax(140px, .7fr) 1.3fr; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.linda-steps em { color: #b42318; font-style: normal; font-weight: 700; }
+.gold-row { background: var(--gold) !important; border-color: #e2b13a !important; }
+
+.steps-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.step-card span, .pipe-card span { display: block; font-family: "Space Grotesk", sans-serif; font-size: 2rem; font-weight: 700; color: var(--teal); }
+.step-card.mint, .pipe-card.mint { background: var(--mint); border-color: #b7d7cc; }
+.feature-bar { margin: 16px 0 0; text-align: center; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 12px 16px; color: var(--teal); font-weight: 700; }
+
+.pipeline { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: stretch; }
+.pipe-arrow { align-self: center; color: var(--teal); font-size: 1.6rem; font-weight: 800; }
+
+.example-head { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 16px; }
+.demo-pill { background: var(--teal); color: #fff; text-decoration: none; border-radius: 999px; padding: 10px 16px; font-weight: 700; }
+.phone { background: #fff; border: 8px solid #1d2420; border-radius: 28px; padding: 18px 16px; min-height: 280px; }
+.phone-from, .phone-meta, .reply, .note { color: var(--muted); }
+.bubble { background: #eceff3; border-radius: 16px; padding: 12px 14px; color: var(--ink); }
+.reply { border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; margin-top: 16px; }
+.risk-line { color: #b42318 !important; font-weight: 700; margin-bottom: 10px !important; }
+.result-copy h3 { margin-top: 12px; }
+.product-phone { width: min(100%, 320px); justify-self: center; background: #f7faf7; border: 8px solid #1d2420; border-radius: 32px; padding: 12px 10px 14px; box-shadow: 0 16px 36px rgba(29, 36, 32, .16); }
+.product-phone img:last-child { display: block; width: 100%; max-height: 46vh; object-fit: cover; object-position: top; border-radius: 18px; background: #fff; }
+.next-stack { display: grid; gap: 12px; }
+
+.team-lead { margin: -4px 0 18px; color: var(--muted); max-width: 820px; }
+.team-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
+.team-card { display: grid; gap: 10px; color: inherit; text-decoration: none; min-height: 180px; align-content: start; background: linear-gradient(180deg, #fff 0%, var(--mint) 100%); }
+.team-card:hover { border-color: var(--teal); }
+.team-card strong { font-size: 1.05rem; }
+.team-card span:last-child { color: var(--teal); font-size: .86rem; font-weight: 700; }
+.avatar { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 800; font-size: 1.15rem; }
+.demo-path { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 8px; color: var(--muted); font-size: clamp(.95rem, 1.3vw, 1.15rem); }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.cta-btn { display: inline-flex; align-items: center; padding: 12px 20px; border-radius: 999px; background: var(--teal); color: #fff; font-weight: 750; text-decoration: none; }
+.cta-btn.alt { background: #fff; color: var(--teal); border: 1px solid var(--teal); }
+
+.slide-foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 12px; font-size: clamp(.74rem, 1vw, .88rem); color: var(--muted); }
+.title-slide .slide-foot { border-top-color: rgba(255,255,255,.12); }
+.nav-controls { position: fixed; right: 26px; bottom: 18px; display: flex; gap: 8px; z-index: 20; }
+.nav-btn { min-width: 44px; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(20, 38, 28, .9); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.nav-btn:hover { background: var(--teal); }
+.slide-home { position: fixed; left: 26px; top: 18px; z-index: 20; color: #e6efe9; font-size: .88rem; font-weight: 650; text-decoration: none; }
+.slide-home:hover { text-decoration: underline; }
+
+@media (max-width: 800px) {
+  html, body { overflow: auto; height: auto; }
+  .deck { height: auto; min-height: 100vh; padding: 12px; }
+  .slide { width: 100%; aspect-ratio: auto; min-height: calc(100vh - 24px); padding-top: 52px; padding-bottom: 96px; }
+  .slide-home { top: 12px; left: 16px; }
+  .grid-3, .steps-4, .title-layout, .linda-layout, .example-layout, .product-layout, .close-layout, .next-layout, .team-grid, .linda-steps li, .scene-row, .pipeline { grid-template-columns: 1fr; }
+  .pipe-arrow { display: none; }
+  .example-head { flex-direction: column; align-items: flex-start; }
+  .app-phone { justify-self: start; }
+}
+
+</style>
+</head>
+<body>
+  <div class="deck" id="deck">
+    <section class="slide title-slide active" aria-label="Slide 1: PrivacyLens">
+      <div class="title-layout">
+        <div>
+          <p class="brand-row light">
+            <img class="brand-logo" src="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/privacylens-logo.png" alt="">
+            <span>Team 07 · Toronto Public Library · AI for Digital Rights</span>
+          </p>
+          <h1>Privacy<span>Lens</span></h1>
+          <p class="sub light">Understand the risk. Protect what counts.</p>
+          <p class="mini-label">Check a text, an email, or a paper letter on your phone.</p>
+          <div class="scene-row">
+            <figure>
+              <video src="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/pitch/phone-letter-shock.mp4" poster="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/pitch/phone-letter-check.jpg" autoplay muted loop playsinline aria-label="A fictional older woman reads a paper letter on her phone, then looks concerned"></video>
+              <figcaption>Paper letter, then worry</figcaption>
+            </figure>
+            <figure>
+              <video src="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/pitch/phone-threat-shock.mp4" poster="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/pitch/phone-email-check.jpg" autoplay muted loop playsinline aria-label="A fictional person looks at a phone, then reacts after a suspicious email arrives"></video>
+              <figcaption>Email threat, then shock</figcaption>
+            </figure>
+          </div>
+        </div>
+        <div class="app-phone" aria-label="PrivacyLens running on a phone">
+          <div class="app-phone-bar">
+            <img src="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/privacylens-logo.png" alt="">
+            <strong>PrivacyLens</strong>
+          </div>
+          <p class="app-kicker">Plain-language privacy check</p>
+          <p class="app-risk">High risk</p>
+          <h3>Don’t reply. Act now.</h3>
+          <p>A message that says it is from Service Canada asks for a SIN.</p>
+          <p class="app-next">What will you do next?</p>
+          <span class="app-btn">I will not reply or click</span>
+        </div>
+      </div>
+      <div class="slide-foot light">
+        <span>Fictional examples only · Not legal advice</span>
+        <span>1 / 10 · Arrow keys, Space, or click</span>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Slide 2: Moments that matter">
+      <div>
+        <p class="kicker">The problem</p>
+        <h2>Moments that matter</h2>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Collected</h3>
+            <p class="quote">“Save 20% today!”</p>
+            <p>By applying you consent to the collection, use, retention and disclosure of your personal information to affiliates, service providers, marketing partners and other third parties.</p>
+            <p class="gold">30 seconds. Did you read it?</p>
+          </article>
+          <article class="card">
+            <h3>Breached</h3>
+            <p class="quote">“Your information may have been accessed.”</p>
+            <p>A letter or email can hide which details were exposed, and who now has them.</p>
+            <p class="gold">What information? Who has it?</p>
+          </article>
+          <article class="card">
+            <h3>Targeted</h3>
+            <p class="quote">“Your SIN is suspended. Reply now.”</p>
+            <p class="linkish">claim-your-prize.example</p>
+            <p>A text or email can look official and still send your details to a stranger.</p>
+            <p class="gold">One tap. Who gets your details?</p>
+          </article>
+        </div>
+        <p class="closer">You have seconds to decide. PrivacyLens helps you see what’s at stake before you reply, click, or sign.</p>
+        <p class="threat-note">Threats keep happening around the world, today and tomorrow. <a href="https://privacylens-8vbz.onrender.com/threats.html">Open the live threats map</a> for awareness.</p>
+      </div>
+      <div class="slide-foot">
+        <span>From the Team 07 pitch</span>
+        <span>2 / 10</span>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Slide 3: Meet Linda">
+      <div>
+        <h2>Meet Linda</h2>
+        <div class="linda-layout">
+          <figure class="linda-figure">
+            <img src="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/pitch/linda.jpg" alt="Linda, a fictional retired grandmother from the Team 07 pitch">
+            <figcaption>Retired and a proud grandma. Still getting used to doing everything on her phone.</figcaption>
+          </figure>
+          <ol class="linda-steps">
+            <li><strong>1. A text arrives</strong><span>“Service Canada: SIN suspended.” <em>Reply NOW with your SIN</em></span></li>
+            <li><strong>2. Fear sets in</strong><span>“Will my pension stop?”</span></li>
+            <li><strong>3. She reacts</strong><span>“Here is my SIN: XXX XXX XXX”</span></li>
+            <li class="gold-row"><strong>4. Too late</strong><span>A stranger has her SIN.</span></li>
+          </ol>
+        </div>
+        <p class="closer teal">PrivacyLens gives her the opportunity to pause, check the message on her phone, and decide before she reacts.</p>
+      </div>
+      <div class="slide-foot">
+        <span>Fictional story from the team pitch</span>
+        <span>3 / 10</span>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Slide 4: How PrivacyLens works">
+      <div>
+        <h2>How does Privacy<span>Lens</span> work?</h2>
+        <div class="steps-4">
+          <article class="step-card">
+            <span>1</span>
+            <h3>Upload or scan</h3>
+            <p>Upload a text, email, or paper photo, or scan it with the camera.</p>
+          </article>
+          <article class="step-card mint">
+            <span>2</span>
+            <h3>Identify</h3>
+            <p>Is it a message, a privacy notice, or a breach notice?</p>
+          </article>
+          <article class="step-card mint">
+            <span>3</span>
+            <h3>Check</h3>
+            <p>What looks suspicious? What is missing? Every quote is checked against the original text.</p>
+          </article>
+          <article class="step-card mint">
+            <span>4</span>
+            <h3>Guide</h3>
+            <p>What it is, what’s at stake, and what you can do now and later.</p>
+          </article>
+        </div>
+        <p class="feature-bar">The person still chooses the next step. PrivacyLens does not reply, click, or send anything for them.</p>
+      </div>
+      <div class="slide-foot">
+        <span>Images stay on the device. Uploaded text is not stored.</span>
+        <span>4 / 10</span>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Slide 5: Service Canada example">
+      <div>
+        <div class="example-head">
+          <h2>Example: Service Canada sends an urgent text</h2>
+          <a class="demo-pill" href="https://privacylens-8vbz.onrender.com/">Click here for demo</a>
+        </div>
+        <div class="example-layout">
+          <div class="phone">
+            <p class="phone-from">Unknown number</p>
+            <p class="phone-meta">Text message · now</p>
+            <p class="bubble">SERVICE CANADA: Your SIN is suspended. Reply with your SIN within 24 hours or a warrant will be issued.</p>
+            <p class="reply">Reply…</p>
+          </div>
+          <div class="card result-copy">
+            <h3>Your data at stake</h3>
+            <p class="risk-line">High risk: SIN. “Reply with your SIN”</p>
+            <h3>Red flags</h3>
+            <p>Urgency: “within 24 hours”. Threat: “a warrant will be issued”. Claims to be Service Canada.</p>
+            <h3>What you can do</h3>
+            <ul>
+              <li>Don’t reply; verify through official channels</li>
+              <li>Report to the Anti-Fraud Centre: 1-888-495-8501</li>
+              <li>Already sent it? Service Canada: 1-866-274-6627</li>
+            </ul>
+          </div>
+        </div>
+        <p class="note">Fictional sample. Illustrative output.</p>
+      </div>
+      <div class="slide-foot">
+        <span>Then choose a next step on the live result card</span>
+        <span>5 / 10</span>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Slide 6: Working product">
+      <div>
+        <p class="kicker">The working product</p>
+        <h2>A plain-language card, then a human next step</h2>
+        <div class="product-layout">
+          <div class="product-phone">
+            <div class="app-phone-bar">
+              <img src="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/privacylens-logo.png" alt="">
+              <strong>PrivacyLens</strong>
+            </div>
+            <img src="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/privacylens-result.png" alt="PrivacyLens result card for a fictional suspicious text, shown inside a phone">
+          </div>
+          <div class="card">
+            <h3>What a visitor can do</h3>
+            <ul>
+              <li>Try Suspicious text, Store sign-up, or Breach notice.</li>
+              <li>Upload a fictional screenshot, email, paper photo, or text file, or scan with the camera.</li>
+              <li>Read what it is, what’s suspicious, and what to do now and later.</li>
+              <li>Choose a next step. That choice stays on the page.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>Live demo: privacylens-8vbz.onrender.com</span>
+        <span>6 / 10</span>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Slide 7: How the agents work">
+      <div>
+        <p class="kicker">Behind the result card</p>
+        <h2>How the two agents check a message</h2>
+        <div class="pipeline">
+          <article class="pipe-card">
+            <span>1</span>
+            <h3>On the phone</h3>
+            <p>The browser reads a photo or scan on the device. The picture is not stored.</p>
+          </article>
+          <span class="pipe-arrow" aria-hidden="true">→</span>
+          <article class="pipe-card mint">
+            <span>2</span>
+            <h3>Orchestrator</h3>
+            <p>Classifies the text: suspicious message, privacy notice, breach notice, or no warning signs. Pulls quotes from the original.</p>
+          </article>
+          <span class="pipe-arrow" aria-hidden="true">→</span>
+          <article class="pipe-card mint">
+            <span>3</span>
+            <h3>Reviewer</h3>
+            <p>Checks every quote against the upload. Drops invented quotes. Blocks legal advice and “this is safe” claims.</p>
+          </article>
+          <span class="pipe-arrow" aria-hidden="true">→</span>
+          <article class="pipe-card">
+            <span>4</span>
+            <h3>You decide</h3>
+            <p>The card explains the risk in plain language. You choose the next step. Nothing is sent for you.</p>
+          </article>
+        </div>
+        <p class="closer">If the AI key is missing, the same two stages still run with the built-in rule engine.</p>
+      </div>
+      <div class="slide-foot">
+        <span>Two-stage check · Quotes must match the original text</span>
+        <span>7 / 10</span>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Slide 8: Limitations and next steps">
+      <div>
+        <p class="kicker">What’s next</p>
+        <h2>Limitations today, and where we go</h2>
+        <div class="next-layout">
+          <article class="card">
+            <h3>Today</h3>
+            <ul>
+              <li>Works only on text you upload or scan</li>
+              <li>English only</li>
+              <li>Can’t block or stop a message</li>
+              <li>AI can misread the text</li>
+              <li>Not yet tested with real users</li>
+            </ul>
+          </article>
+          <div class="next-stack">
+            <article class="card">
+              <h3>Next</h3>
+              <p>With library stakeholders: pilot group testing, more languages, a scam repository.</p>
+            </article>
+            <article class="card">
+              <h3>Future features</h3>
+              <ul>
+                <li>Ask someone you trust before you act</li>
+                <li>Make it easier to report scams to authorities</li>
+                <li>Partner with community groups</li>
+                <li>Move from reactive checks to proactive protection</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+        <p class="closer">First step: put it in front of real people and learn where it fails.</p>
+      </div>
+      <div class="slide-foot">
+        <span>Not legal advice · Green is not a safety guarantee</span>
+        <span>8 / 10</span>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Slide 9: Team 07">
+      <div>
+        <p class="brand-row">
+          <img class="brand-logo" src="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/privacylens-logo.png" alt="">
+          <span class="kicker">Team 07</span>
+        </p>
+        <h2>The people behind PrivacyLens</h2>
+        <p class="team-lead">Four teammates built this one-day prototype at Toronto Public Library so residents can pause before they share personal information.</p>
+        <div class="team-grid">
+          <a class="team-card" href="https://www.linkedin.com/in/deepiga/" target="_blank" rel="noopener noreferrer">
+            <span class="avatar" aria-hidden="true">DG</span>
+            <strong>Deepiga Ganesan</strong>
+            <span>linkedin.com/in/deepiga</span>
+          </a>
+          <a class="team-card" href="https://www.linkedin.com/in/thaisflima/" target="_blank" rel="noopener noreferrer">
+            <span class="avatar" aria-hidden="true">TL</span>
+            <strong>Thais Lima</strong>
+            <span>linkedin.com/in/thaisflima</span>
+          </a>
+          <a class="team-card" href="https://www.linkedin.com/in/vidhula/" target="_blank" rel="noopener noreferrer">
+            <span class="avatar" aria-hidden="true">VK</span>
+            <strong>Vidhula Kooreti</strong>
+            <span>linkedin.com/in/vidhula</span>
+          </a>
+          <a class="team-card" href="https://www.linkedin.com/in/jaime-web-ontario/" target="_blank" rel="noopener noreferrer">
+            <span class="avatar" aria-hidden="true">JA</span>
+            <strong>Jaime Achircano</strong>
+            <span>linkedin.com/in/jaime-web-ontario</span>
+          </a>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>Toronto Public Library · AI for Digital Rights · December 12, 2026</span>
+        <span>9 / 10</span>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Slide 10: Try it live">
+      <div class="close-layout">
+        <div>
+          <p class="brand-row">
+            <img class="brand-logo" src="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/privacylens-logo.png" alt="">
+            <span class="kicker">Try it now</span>
+          </p>
+          <h2>Open the live demo</h2>
+          <ol class="demo-path">
+            <li>Open PrivacyLens and choose <strong>Suspicious text</strong>.</li>
+            <li>Read the red result card and the quoted lookalike link.</li>
+            <li>Choose a next step, then try Store sign-up or Breach notice.</li>
+          </ol>
+          <div class="cta-row">
+            <a class="cta-btn" href="https://privacylens-8vbz.onrender.com/">Open PrivacyLens</a>
+            <a class="cta-btn alt" href="https://privacylens-8vbz.onrender.com/how-it-works.html">How it works</a>
+            <a class="cta-btn alt" href="https://privacylens-8vbz.onrender.com/threats.html">Live threats map</a>
+          </div>
+        </div>
+        <div class="app-phone close-phone" aria-hidden="true">
+          <div class="app-phone-bar">
+            <img src="https://cdn.jsdelivr.net/gh/jaimehernan95/privacylens@main/assets/privacylens-logo.png" alt="">
+            <strong>PrivacyLens</strong>
+          </div>
+          <p class="app-kicker">Ready to check</p>
+          <h3>Drop a fictional file here</h3>
+          <p>Suspicious text · Store sign-up · Breach notice</p>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>github.com/jaimehernan95/privacylens</span>
+        <span>10 / 10</span>
+      </div>
+    </section>
+  </div>
+
+  <a class="slide-home" href="https://privacylens-8vbz.onrender.com/">Back to PrivacyLens</a>
+  <div class="nav-controls" aria-label="Slide navigation">
+    <button type="button" class="nav-btn" id="sound-toggle" aria-pressed="true">Sound on</button>
+    <button type="button" class="nav-btn" id="prev-slide" aria-label="Previous slide">&larr;</button>
+    <button type="button" class="nav-btn" id="next-slide" aria-label="Next slide">&rarr;</button>
+  </div>
+<script>
+const slides = [...document.querySelectorAll(".slide")];
+const soundToggle = document.getElementById("sound-toggle");
+let idx = 0;
+let soundOn = true;
+let audioCtx = null;
+
+function tone(frequency, duration, type = "sine", gainValue = 0.04) {
+  if (!soundOn) return;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  if (!audioCtx) audioCtx = new AudioContextClass();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  const oscillator = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  oscillator.type = type;
+  oscillator.frequency.value = frequency;
+  gain.gain.value = gainValue;
+  oscillator.connect(gain);
+  gain.connect(audioCtx.destination);
+  oscillator.start();
+  gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+  oscillator.stop(audioCtx.currentTime + duration);
+}
+
+function playSlideSound() {
+  tone(523.25, 0.12, "triangle", 0.035);
+  setTimeout(() => tone(659.25, 0.16, "sine", 0.03), 70);
+}
+
+function show(n, withSound = true) {
+  const next = Math.max(0, Math.min(slides.length - 1, n));
+  if (next === idx && withSound) return;
+  idx = next;
+  slides.forEach((slide, i) => slide.classList.toggle("active", i === idx));
+  if (withSound) playSlideSound();
+}
+
+soundToggle.addEventListener("click", () => {
+  soundOn = !soundOn;
+  soundToggle.setAttribute("aria-pressed", String(soundOn));
+  soundToggle.textContent = soundOn ? "Sound on" : "Sound off";
+  if (soundOn) tone(440, 0.1, "sine", 0.03);
+});
+
+document.getElementById("prev-slide").addEventListener("click", () => show(idx - 1));
+document.getElementById("next-slide").addEventListener("click", () => show(idx + 1));
+document.getElementById("deck").addEventListener("click", event => {
+  if (event.target.closest("a, button")) return;
+  show(idx + 1);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+    event.preventDefault();
+    show(idx + 1);
+  } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+    event.preventDefault();
+    show(idx - 1);
+  } else if (event.key === "Home") {
+    show(0);
+  } else if (event.key === "End") {
+    show(slides.length - 1);
+  } else if (event.key === "m" || event.key === "M") {
+    soundToggle.click();
+  }
+});
+
+</script>
+</body>
+</html>
