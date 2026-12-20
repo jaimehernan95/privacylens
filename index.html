@@ -9,6 +9,7 @@
   <script src="vendor/jsQR.js" defer></script>
   <script src="vendor/tesseract/tesseract.min.js" defer></script>
   <script src="analyzer.js" defer></script>
+  <script src="samples.js" defer></script>
   <script src="ocr.js" defer></script>
   <script src="script.js" defer></script>
   <script src="qr.js" defer></script>
@@ -18,16 +19,16 @@
     <div class="wrap header-inner">
       <a class="brand" href="./">Privacy<span>Lens</span></a>
       <nav class="header-nav" aria-label="Quick actions">
+        <a class="nav-icon-btn" href="how-it-works.html">How it works</a>
+        <a class="live-threat-btn" href="threats.html"><span class="pulse-red" aria-hidden="true"></span>Live threats</a>
         <button type="button" class="nav-icon-btn" id="nav-share" aria-label="Share link">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-          <span id="nav-share-label">Share</span>
+          <span class="nav-label" id="nav-share-label">Share</span>
         </button>
         <button type="button" class="nav-icon-btn" id="nav-qr" aria-haspopup="dialog" aria-controls="qr-modal" aria-label="Show QR code to share">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3h-1M14 20h6v1"/></svg>
-          <span>QR</span>
+          <span class="nav-label">QR</span>
         </button>
-        <a class="nav-icon-btn" href="how-it-works.html">How it works</a>
-        <a class="live-threat-btn" href="threats.html"><span class="pulse-red" aria-hidden="true"></span>Live threats</a>
       </nav>
     </div>
   </header>
@@ -50,7 +51,7 @@
 
   <main>
     <section class="hero wrap" aria-labelledby="page-title">
-      <p class="eyebrow">TEAM 07 / PRODUCT DEMO</p>
+      <p class="eyebrow">PLAIN-LANGUAGE PRIVACY CHECK</p>
       <h1 id="page-title">Understand privacy text before you act</h1>
       <p class="intro-copy">Upload a fictional file, screenshot, or photo &mdash; or scan with your camera &mdash; to see what it means for your data, what to do now, and what to keep an eye on.</p>
       <div class="hero-actions">
@@ -70,13 +71,7 @@
 
     <section class="frame-section wrap" id="workspace" aria-label="PrivacyLens workspace">
       <div class="app-frame">
-        <div class="frame-bar" aria-hidden="true">
-          <div class="frame-dots"><span></span><span></span><span></span></div>
-          <div class="frame-title">PrivacyLens Workspace &mdash; Product Demo</div>
-          <div class="frame-meta">Team 07</div>
-        </div>
         <div class="workspace single">
-
           <div class="results-pane">
             <div class="scanner-panel" id="qr-scanner" hidden>
               <div class="scanner-head">
@@ -97,10 +92,16 @@
               <p class="qr-hint">Images stay on your device for on-device text reading. Camera access needs HTTPS or localhost and browser permission.</p>
             </div>
 
-            <div class="empty-state" id="empty-state">
+            <div class="empty-state drop-zone" id="empty-state">
               <p class="empty-kicker">READY TO CHECK</p>
-              <h3>Upload a fictional file or scan with your camera</h3>
-              <p id="action-status" role="status">Your reviewed result will appear here as soon as you upload a fictional file or image, or scan with the camera.</p>
+              <h3>Drop a fictional file here, or choose an example</h3>
+              <p id="action-status" role="status">Your reviewed result will appear here as soon as you upload a fictional file or image, scan with the camera, or try one of the examples below.</p>
+              <div class="example-try" role="group" aria-label="Fictional examples">
+                <button type="button" class="example-chip" data-example="scam">Suspicious text</button>
+                <button type="button" class="example-chip" data-example="notice">Store sign-up</button>
+                <button type="button" class="example-chip" data-example="breach">Breach notice</button>
+              </div>
+              <p class="drop-hint">You can also drag a screenshot or text file onto this box.</p>
             </div>
 
             <div class="results" id="results" hidden>
@@ -139,6 +140,9 @@
                 <p id="source-text"></p>
                 <p class="source-note" id="source-note">Checked on demand; not stored on our server.</p>
               </div>
+              <div class="retry-row">
+                <button type="button" class="secondary-button" id="check-another">Check another file</button>
+              </div>
             </div>
           </div>
         </div>
@@ -146,11 +150,10 @@
     </section>
 
     <section class="qr-section wrap" id="qr-share" aria-labelledby="qr-heading">
-      <div class="section-heading"><div><h2 id="qr-heading">Share with a friend</h2></div></div>
       <div class="qr-card share-single">
         <div class="share-copy">
-          <h3>Found this helpful? Help protect a friend or family member by sharing this page</h3>
-          <p>Share the page link using your device's share menu, or ask a friend to scan the QR code. Only the page address is shared&mdash;never a file or analysis result.</p>
+          <h2 id="qr-heading">Share this page</h2>
+          <p>Send the link or QR code to a friend. Only the page address is shared, never a file or analysis result.</p>
           <div class="share-actions">
             <button type="button" class="action-button" id="share-page">Share this page</button>
             <button type="button" class="secondary-button" id="copy-page">Copy link</button>

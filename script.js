@@ -127,13 +127,15 @@ async function decodeTextFile(file) {
 
 window.PrivacyLensApp = { analyzeAndShow };
 
+function resetCheck() {
+  emptyState.hidden = false;
+  resultsBox.hidden = true;
+  actionStatus.textContent = "Your reviewed result will appear here as soon as you upload a fictional file or image, scan with the camera, or try one of the examples below.";
+  document.querySelectorAll(".example-chip").forEach(chip => chip.setAttribute("aria-pressed", "false"));
+  scrollToEl(document.getElementById("workspace"));
+}
 
-fileInput.addEventListener("click", () => {
-  fileInput.value = "";
-});
-
-fileInput.addEventListener("change", async () => {
-  const file = fileInput.files[0];
+async function handleFile(file) {
   if (!file) return;
   if (window.PrivacyLensScanner) window.PrivacyLensScanner.stop();
 
@@ -147,7 +149,6 @@ fileInput.addEventListener("change", async () => {
     resultsBox.hidden = true;
     actionStatus.textContent = "PDF and Word files aren't supported directly yet — take a screenshot of the fictional document or save it as plain text, then upload or scan it.";
     scrollToEl(document.getElementById("workspace"));
-    fileInput.value = "";
     return;
   }
 
@@ -157,7 +158,6 @@ fileInput.addEventListener("change", async () => {
       resultsBox.hidden = true;
       actionStatus.textContent = "Image is too large (limit is 8 MB). Crop or use a smaller screenshot.";
       scrollToEl(document.getElementById("workspace"));
-      fileInput.value = "";
       return;
     }
     if (!window.PrivacyLensOCR) {
@@ -165,7 +165,6 @@ fileInput.addEventListener("change", async () => {
       resultsBox.hidden = true;
       actionStatus.textContent = "On-device text reader is unavailable. Please refresh and try again.";
       scrollToEl(document.getElementById("workspace"));
-      fileInput.value = "";
       return;
     }
     emptyState.hidden = false;
@@ -178,7 +177,6 @@ fileInput.addEventListener("change", async () => {
       });
       if (!text) {
         actionStatus.textContent = "No readable text found in that image. Try a clearer or closer screenshot.";
-        fileInput.value = "";
         return;
       }
       await analyzeAndShow(text, file.name, "IMAGE TEXT SCAN", "upload", file.name);
@@ -187,7 +185,6 @@ fileInput.addEventListener("change", async () => {
       resultsBox.hidden = true;
       actionStatus.textContent = "Could not read text from that image. Try a clearer screenshot or a text file.";
     }
-    fileInput.value = "";
     return;
   }
 
@@ -196,7 +193,6 @@ fileInput.addEventListener("change", async () => {
     resultsBox.hidden = true;
     actionStatus.textContent = "Choose a fictional screenshot/photo (under 8 MB) or text file (TXT, MD, HTML, CSV under 128 KB).";
     scrollToEl(document.getElementById("workspace"));
-    fileInput.value = "";
     return;
   }
   try {
@@ -213,5 +209,52 @@ fileInput.addEventListener("change", async () => {
     actionStatus.textContent = "Could not read that file. Please try a fictional screenshot or text file.";
     scrollToEl(document.getElementById("workspace"));
   }
+}
+
+fileInput.addEventListener("click", () => {
   fileInput.value = "";
 });
+
+fileInput.addEventListener("change", async () => {
+  const file = fileInput.files[0];
+  fileInput.value = "";
+  await handleFile(file);
+});
+
+emptyState.addEventListener("click", event => {
+  if (event.target.closest("button")) return;
+  fileInput.click();
+});
+
+["dragenter", "dragover"].forEach(type => {
+  emptyState.addEventListener(type, event => {
+    event.preventDefault();
+    emptyState.classList.add("is-dragover");
+  });
+});
+["dragleave", "drop"].forEach(type => {
+  emptyState.addEventListener(type, event => {
+    event.preventDefault();
+    emptyState.classList.remove("is-dragover");
+  });
+});
+emptyState.addEventListener("drop", async event => {
+  const file = event.dataTransfer?.files?.[0];
+  await handleFile(file);
+});
+
+document.querySelectorAll(".example-chip").forEach(chip => {
+  chip.setAttribute("aria-pressed", "false");
+  chip.addEventListener("click", async event => {
+    event.stopPropagation();
+    const sample = window.PrivacyLensSamples?.[chip.dataset.example];
+    if (!sample) return;
+    document.querySelectorAll(".example-chip").forEach(other => {
+      other.setAttribute("aria-pressed", String(other === chip));
+    });
+    await analyzeAndShow(sample.text, sample.title, "FICTIONAL EXAMPLE", "example");
+  });
+});
+
+const checkAnother = document.getElementById("check-another");
+if (checkAnother) checkAnother.addEventListener("click", resetCheck);

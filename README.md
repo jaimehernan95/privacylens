@@ -15,7 +15,7 @@ Encryption is the last line of defense—but once someone is pressured into typi
 
 ## What works today
 
-- **Three fictional examples on a separate How it works page:** Suspicious message (`Service Canada` SIN pretext), Privacy notice (`Larkfield Market` online store sign-up), and Breach notice (`Lakeside Public Library`). They show as neutral previews; risk colours appear only on results for your own upload or scan. Open it with **How does this work?** under Upload and Scan.
+- **Three fictional examples:** Suspicious message (`Service Canada` SIN pretext), Privacy notice (`Larkfield Market` online store sign-up), and Breach notice (`Lakeside Public Library`). Try them from the homepage drop zone, or preview them on **How it works** without risk colours. Risk colours appear on results for an upload, scan, or homepage example check.
 - **Upload file (multi-format) & Camera Scan:**
   - Accepts screenshots and photos (`PNG`, `JPG`, `WebP`, `GIF`, `BMP`) read **on-device** via self-hosted **Tesseract.js v5** (`vendor/tesseract/`) — images never leave the browser.
   - Accepts text files (`TXT`, `MD`, `HTML`, `CSV`, `LOG`), including Windows UTF-16 `.txt` files.
@@ -60,7 +60,7 @@ cd privacylens
 npm start
 ```
 
-Open <http://localhost:3000>. Run automated tests with `npm test` (8 tests covering routes, USPS delivery detection, store privacy notice, breach notice, homoglyph/lookalike spoofing, no-issue green disclaimer, and MCP JSON-RPC 2.0 endpoints).
+Open <http://localhost:3000>. Run automated tests with `npm test` (routes, slides assets, USPS delivery detection, store privacy notice, breach notice, homoglyph/lookalike spoofing, no-issue green disclaimer, and MCP JSON-RPC 2.0 endpoints).
 
 ## Honest limits & privacy guarantees
 
