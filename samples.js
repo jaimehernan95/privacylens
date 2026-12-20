@@ -1,4 +1,4 @@
-// Fictional examples shown on the How it works page only.
+// Fictional examples for the homepage checks and the How it works preview.
 window.PrivacyLensSamples = {
   scam: {
     index: "01 / 03",

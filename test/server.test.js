@@ -20,7 +20,8 @@ test("serves the demo, analyzer, threats map, and browser scripts", async () => 
   const page = await fetch(`${base}/`);
   assert.equal(page.status, 200);
   const html = await page.text();
-  assert.match(html, /PrivacyLens Workspace &mdash; Product Demo/);
+  assert.match(html, /Drop a fictional file here, or choose an example/);
+  assert.match(html, /data-example="scam"/);
   assert.doesNotMatch(html, /data-sample=/);
   assert.match(html, /href="how-it-works.html">How does this work\?</);
   const how = await fetch(`${base}/how-it-works`);
@@ -35,6 +36,13 @@ test("serves the demo, analyzer, threats map, and browser scripts", async () => 
   assert.equal((await fetch(`${base}/threats`)).status, 200);
   assert.equal((await fetch(`${base}/slides.html`)).status, 200);
   assert.equal((await fetch(`${base}/slides`)).status, 200);
+  const slidesHtml = await (await fetch(`${base}/slides.html`)).text();
+  assert.match(slidesHtml, /href="slides.css"/);
+  assert.match(slidesHtml, /src="slides.js"/);
+  assert.doesNotMatch(slidesHtml, /<style[\s>]/);
+  assert.doesNotMatch(slidesHtml, /<script>/);
+  assert.equal((await fetch(`${base}/slides.css`)).status, 200);
+  assert.equal((await fetch(`${base}/slides.js`)).status, 200);
   assert.equal((await fetch(`${base}/threats.css`)).status, 200);
   assert.equal((await fetch(`${base}/threats.js`)).status, 200);
   assert.equal((await fetch(`${base}/vendor/jsQR.js`)).status, 200);
